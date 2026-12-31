@@ -1,0 +1,1 @@
+# african-solar-tender-intelligence
