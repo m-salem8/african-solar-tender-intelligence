@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>African Solar Tender Intelligence — ER Diagram</title>
+<style>
+:root{font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#142a3b;background:#f4f7fa;color-scheme:light}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:flex;flex-direction:column}
+header{padding:18px 26px 13px;background:#fff;border-bottom:1px solid #dce5ec}
+h1{font-size:clamp(20px,2.4vw,27px);font-weight:650;letter-spacing:-.7px;margin:0 0 5px}
+.subtitle{margin:0;color:#586c7a;font-size:13px}
+.toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:11px 26px;background:#fff;border-bottom:1px solid #dce5ec}
+button{border:1px solid #d0dce5;background:white;color:#243f52;border-radius:7px;min-height:36px;padding:8px 13px;font:inherit;font-size:13px;font-weight:550;cursor:pointer}
+button:hover{background:#edf5fa;border-color:#96b6cb}button:focus-visible{outline:2px solid #087c92;outline-offset:2px}
+.primary{background:#0b5b73;color:white;border-color:#0b5b73}.primary:hover{color:white;background:#08485a}
+.spacer{flex:1}.zoom{font-size:13px;color:#516674;font-variant-numeric:tabular-nums;min-width:44px;text-align:center}.hint{font-size:13px;color:#526b7a}
+main{flex:1;min-height:0;padding:16px 24px;display:flex;flex-direction:column}
+.canvas{background:#fff;border:1px solid #d7e2ea;border-radius:12px;box-shadow:0 2px 6px #203d5410;overflow:hidden;position:relative;flex:1}
+#diagram{display:block;width:100%;height:calc(100vh - 222px);min-height:520px;touch-action:none;cursor:grab}
+#diagram.panning{cursor:grabbing}
+.legend{display:flex;gap:18px;flex-wrap:wrap;align-items:center;font-size:12px;color:#526674;padding:13px 4px 0}
+.legend span{display:inline-flex;align-items:center;gap:6px}.legend i{font-style:normal;color:#284759;font-weight:650}
+.entity-icon{width:24px;height:14px;border:1.5px solid #345266;background:#eaf2f8}.rel-icon{width:15px;height:15px;border:1.5px solid #0b8490;transform:rotate(45deg);margin:0 5px}.dash-icon{width:28px;border-top:2px dashed #7b8e9b}
+#status{margin-left:auto;font-size:12px;color:#627584}
+@media(max-width:680px){header{padding:15px 14px}.toolbar{padding:10px 14px}.hint{display:none}main{padding:10px}.spacer{display:none}#diagram{height:65vh;min-height:390px}.legend{gap:10px}#status{width:100%;margin:0}}
+@media print{header{padding:10px} .toolbar,.hint,#status{display:none} main{padding:0}.canvas{border:0;box-shadow:none}#diagram{height:78vh;min-height:0}.legend{padding-left:12px}}
+
+/* Reference guide — kept alongside the canvas on wide screens. */
+.workspace{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-items:start}
+.canvas{min-width:0}
+.notation-guide{background:#fff;border:1px solid #d7e2ea;border-radius:12px;padding:18px 17px;color:#243f52}
+.notation-guide h2{margin:0 0 15px;font-size:17px;font-weight:650;letter-spacing:-.3px}
+.notation-guide h3{margin:17px 0 9px;padding-top:13px;border-top:1px solid #e3ebf0;font-size:12px;color:#526b7a;font-weight:650;text-transform:uppercase;letter-spacing:.65px}
+.notation-guide h3:first-of-type{border-top:0;padding-top:0;margin-top:0}
+.notation-guide dl{display:grid;grid-template-columns:52px minmax(0,1fr);column-gap:10px;row-gap:12px;margin:0;align-items:start}
+.notation-guide dt{display:flex;align-items:center;justify-content:center;min-height:30px;font-size:13px;font-weight:650;color:#0b5b73}
+.notation-guide dd{margin:0;font-size:12px;color:#536976;line-height:1.45}
+.notation-guide dd strong{display:block;color:#193747;font-size:13px;margin-bottom:2px}
+.notation-guide .symbol{width:48px;height:30px;overflow:visible}
+.notation-guide .note{font-size:12px;line-height:1.5;color:#536976;background:#f1f6fa;padding:10px 11px;border-radius:6px;margin:14px 0 0}
+.example{font-size:12px;color:#536976;line-height:1.5;margin:0 0 10px}
+.example strong{display:block;color:#193747;font-size:12.5px}
+.example:last-child{margin-bottom:0}
+@media(max-width:1050px){.workspace{grid-template-columns:minmax(0,1fr)}.notation-guide{margin-top:0}.notation-guide dl{grid-template-columns:52px minmax(0,1fr)}}
+@media print{.workspace{grid-template-columns:minmax(0,1fr) 230px;gap:8px}.notation-guide{padding:10px;break-inside:avoid}.notation-guide dl{row-gap:7px}.notation-guide h3{margin-top:10px;padding-top:8px}#diagram{height:78vh}}
+</style>
+</head>
+<body>
+<header><h1>African Solar Tender Intelligence</h1><p class="subtitle">Conceptual entity–relationship diagram · Chen notation</p></header>
+<div class="toolbar" aria-label="Diagram tools">
+<button id="minus" aria-label="Zoom out">−</button><span id="zoom" class="zoom">100%</span><button id="plus" aria-label="Zoom in">+</button>
+<button id="fit">Fit diagram</button><button id="reset">Reset layout</button>
+<span class="spacer"></span><span class="hint">Drag shapes to arrange · Drag empty space to pan · Scroll to zoom</span>
+<button id="export-svg">Export SVG</button><button class="primary" id="save-html">Save layout as HTML</button>
+</div>
+<main>
+<div class="workspace">
+<div class="canvas">
+<svg id="diagram" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 850" aria-label="Interactive Chen ER diagram">
+<defs>
+<pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".75" fill="#c6d6e0" opacity=".59"/></pattern>
+</defs>
+<style>
+.edge{fill:none;stroke:#718694;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.provisional{stroke-dasharray:6 5}
+.shape{cursor:grab;outline:none}
+.shape:active{cursor:grabbing}
+.shape:focus .node-outline{stroke:#007990;stroke-width:3}
+.shape:hover .node-outline{stroke-width:2.5}
+.entity-outline{fill:#eaf2f8;stroke:#345266;stroke-width:1.7}
+.project-outline{fill:#d7eaf4;stroke:#0b5b73;stroke-width:2.2}
+.relation-outline{fill:#fff;stroke:#0b8490;stroke-width:1.7}
+.relation-outline.provisional{stroke-dasharray:6 4}
+.node-label{fill:#193747;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.entity-label{font-size:16px;font-weight:650}
+.relation-label{font-size:14px;font-weight:500}
+.cardinality{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;font-size:14px;font-weight:650;fill:#274858;text-anchor:middle;dominant-baseline:central;paint-order:stroke;stroke:#fff;stroke-width:5px;stroke-linejoin:round;pointer-events:none}
+</style>
+<rect id="background" x="-100000" y="-100000" width="200000" height="200000" fill="url(#grid)"/>
+<g id="edges"></g><g id="cardinalities"></g><g id="shapes"></g>
+</svg>
+</div>
+
+<aside class="notation-guide" aria-labelledby="notation-title">
+  <h2 id="notation-title">ER notation guide</h2>
+  <h3>Symbols</h3>
+  <dl>
+    <dt><svg class="symbol" viewBox="0 0 48 30" aria-hidden="true"><rect x="3" y="5" width="42" height="20" fill="#eaf2f8" stroke="#345266" stroke-width="1.5"/></svg></dt>
+    <dd><strong>Rectangle · Entity</strong>A business object, such as Project or Contract.</dd>
+    <dt><svg class="symbol" viewBox="0 0 48 30" aria-hidden="true"><polygon points="24,2 46,15 24,28 2,15" fill="#fff" stroke="#0b8490" stroke-width="1.5"/></svg></dt>
+    <dd><strong>Diamond · Relationship</strong>Describes how two entities are associated.</dd>
+    <dt><svg class="symbol" viewBox="0 0 48 30" aria-hidden="true"><ellipse cx="24" cy="15" rx="21" ry="12" fill="#fff" stroke="#345266" stroke-width="1.5"/></svg></dt>
+    <dd><strong>Oval · Attribute</strong>A property of an entity, such as Project Name. Not drawn in this overview.</dd>
+    <dt><svg class="symbol" viewBox="0 0 48 30" aria-hidden="true"><ellipse cx="24" cy="15" rx="21" ry="12" fill="#fff" stroke="#345266" stroke-width="1.5"/><text x="24" y="18" font-size="10" text-anchor="middle" fill="#193747">ID</text><path d="M18 21 H30" stroke="#193747"/></svg></dt>
+    <dd><strong>Underlined attribute · Key</strong>Uniquely identifies an entity instance. To be added with attribute modelling.</dd>
+  </dl>
+  <h3>Cardinality</h3>
+  <dl>
+    <dt>1:1</dt><dd><strong>One-to-one</strong>At most one instance on either side. Not used in this diagram.</dd>
+    <dt>1:N</dt><dd><strong>One-to-many</strong>One Project can have many Notices; each linked Notice belongs to one Project.</dd>
+    <dt>M:N</dt><dd><strong>Many-to-many</strong>Many Organizations can receive many Contracts; a Contract may have multiple awardees.</dd>
+  </dl>
+  <h3>Connections</h3>
+  <dl>
+    <dt><svg class="symbol" viewBox="0 0 48 30" aria-hidden="true"><path d="M3 15 H45" stroke="#718694" stroke-width="1.6"/></svg></dt>
+    <dd><strong>Solid line</strong>A core relationship in the conceptual model.</dd>
+    <dt><svg class="symbol" viewBox="0 0 48 30" aria-hidden="true"><path d="M3 15 H45" stroke="#718694" stroke-width="1.6" stroke-dasharray="6 4"/></svg></dt>
+    <dd><strong>Dashed line</strong>Project-specific convention: connect only when a procurement reference is verified.</dd>
+  </dl>
+  <p class="note"><strong>Reading tip:</strong> Follow the line from one rectangle through the diamond to the other rectangle. The labels 1, M and N show maximum cardinality. Minimum participation (mandatory or optional) is not yet specified.</p>
+</aside>
+
+</div>
+<div class="legend"><span><span class="entity-icon"></span> Entity</span><span><span class="rel-icon"></span> Relationship</span><span><i>1:N</i> One-to-many</span><span><i>M:N</i> Many-to-many</span><span><span class="dash-icon"></span> Verified reference required</span><span id="status" role="status" aria-live="polite">Layout ready</span></div>
+</main>
+<script id="embedded-layout" type="application/json">{}</script>
+<script>
+"use strict";
+const entityDefinitions = [
+ ["notice",500,143,180,48,"Procurement notice"],
+ ["org",175,310,170,48,"Organization"],
+ ["contract",825,310,170,48,"Contract"],
+ ["project",500,455,170,52,"Project"],
+ ["country",175,615,170,48,"Country / region"],
+ ["package",825,615,180,58,"Procurement|package"],
+ ["doc",500,785,170,48,"Document"]
+];
+const relationshipDefinitions = [
+ ["r1","project","notice","Has notices","1","N",500,299,74,32,false],
+ ["r2","project","org","Participates in","N","M",337,382,82,32,false],
+ ["r3","project","contract","Has contracts","1","N",663,382,82,32,false],
+ ["r4","project","country","Located in","M","N",337,535,76,32,false],
+ ["r5","project","package","Plans","1","N",663,535,68,31,false],
+ ["r6","project","doc","Has documents","1","N",500,620,85,32,false],
+ ["r7","org","notice","Issues / contacts","M","N",337,226,88,32,false],
+ ["r8","notice","contract","May lead to","M","N",663,226,77,32,true],
+ ["r9","org","country","Reported in","N","1",175,462,77,32,false],
+ ["r10","contract","package","Fulfils","M","N",825,462,70,32,true],
+ ["r11","package","doc","Described in","M","N",663,700,82,32,false],
+ ["r12","org","contract","Awarded to","M","N",500,43,82,32,false]
+];
+const defaults=Object.fromEntries([...entityDefinitions.map(([id,x,y,w,h,label])=>[id,{id,x,y,w,h,label,kind:"entity"}]),...relationshipDefinitions.map(([id,a,b,label,ca,cb,x,y,hw,hh,optional])=>[id,{id,x,y,w:hw*2,h:hh*2,label,kind:"relationship",a,b,ca,cb,optional}])]);
+let nodes=structuredClone(defaults);
+const storageKey="african-solar-chen-layout-v1";
+const svg=document.getElementById("diagram"), edges=document.getElementById("edges"), cardinalities=document.getElementById("cardinalities"), shapes=document.getElementById("shapes"), status=document.getElementById("status");
+function restorePositions(positions){if(!positions||typeof positions!=="object")return;for(const [id,p] of Object.entries(positions)){if(nodes[id]&&p&&Number.isFinite(p.x)&&Number.isFinite(p.y)){nodes[id].x=Math.max(-5000,Math.min(5000,p.x));nodes[id].y=Math.max(-5000,Math.min(5000,p.y));}}}
+function positions(){return Object.fromEntries(Object.values(nodes).map(n=>[n.id,{x:n.x,y:n.y}]));}
+function store(){try{localStorage.setItem(storageKey,JSON.stringify(positions()));status.textContent="Layout saved in this browser";}catch{status.textContent="Use Save layout as HTML to keep your changes";}}
+try{const embedded=JSON.parse(document.getElementById("embedded-layout").textContent);if(Object.keys(embedded).length)restorePositions(embedded);else restorePositions(JSON.parse(localStorage.getItem(storageKey)||"{}"));}catch{}
+const ns="http://www.w3.org/2000/svg";
+function element(tag,attributes={},text){let el=document.createElementNS(ns,tag);for(const [key,value] of Object.entries(attributes))el.setAttribute(key,value);if(text!==undefined)el.textContent=text;return el}
+function safeDirection(dx,dy){return Math.hypot(dx,dy)>0.001?[dx,dy]:[0,-1]}
+function port(n,tx,ty){const [dx,dy]=safeDirection(tx-n.x,ty-n.y);let t=n.kind==="entity"?Math.min(dx===0?Infinity:n.w/2/Math.abs(dx),dy===0?Infinity:n.h/2/Math.abs(dy)):1/(Math.abs(dx)/(n.w/2)+Math.abs(dy)/(n.h/2));return{x:n.x+dx*t,y:n.y+dy*t}}
+function edgePath(a,b){return "M"+a.x+" "+a.y+" L"+b.x+" "+b.y}
+function addCardinality(n,start,end,label){
+ const [dx,dy]=safeDirection(end.x-start.x,end.y-start.y),len=Math.hypot(dx,dy),ux=dx/len,uy=dy/len;
+ let sx=-uy,sy=ux;if(sy>0||(Math.abs(sy)<.2&&sx<0)){sx=-sx;sy=-sy}
+ const dist=Math.min(21,Math.max(8,len*.44));
+ let x=start.x+ux*dist+sx*12,y=start.y+uy*dist+sy*12;
+ if(Math.abs(x-n.x)<n.w/2+8&&Math.abs(y-n.y)<n.h/2+8){x=start.x+ux*dist-sx*12;y=start.y+uy*dist-sy*12}
+ cardinalities.append(element("text",{x,y,class:"cardinality"},label));
+}
+function drawLink(entityNode,rel,card,side){
+ let p,q,near,path;
+ if(rel.id==="r12"&&Math.abs(entityNode.y-rel.y)>80&&Math.abs(entityNode.x-rel.x)>120){
+  // Award relation follows an exterior route to avoid crossing the central diagram.
+  const bend={x:entityNode.x,y:rel.y};
+  p=port(entityNode,bend.x,bend.y);q=port(rel,bend.x,bend.y);near=bend;
+  path="M"+p.x+" "+p.y+" L"+bend.x+" "+bend.y+" L"+q.x+" "+q.y;
+ }else{p=port(entityNode,rel.x,rel.y);q=port(rel,entityNode.x,entityNode.y);near=q;path=edgePath(p,q)}
+ edges.append(element("path",{d:path,class:"edge"+(rel.optional?" provisional":"")}));
+ addCardinality(entityNode,p,near,card)
+}
+function renderEdges(){edges.replaceChildren();cardinalities.replaceChildren();for(const n of Object.values(nodes)){if(n.kind==="relationship"){drawLink(nodes[n.a],n,n.ca,"a");drawLink(nodes[n.b],n,n.cb,"b")}}}
+const shapeElements={};
+function createShapes(){
+ shapes.replaceChildren();
+ for(const n of Object.values(nodes)){
+ const g=element("g",{class:"shape",tabindex:"0",role:"group","aria-label":n.label.replace("|"," ")+", "+n.kind+". Drag or use arrow keys to move.","data-id":n.id});
+ let outline;
+ if(n.kind==="entity"){outline=element("rect",{x:-n.w/2,y:-n.h/2,width:n.w,height:n.h,class:"node-outline entity-outline"+(n.id==="project"?" project-outline":"")})}
+ else{outline=element("polygon",{points:[[-n.w/2,0],[0,-n.h/2],[n.w/2,0],[0,n.h/2]].map(a=>a.join(",")).join(" "),class:"node-outline relation-outline"+(n.optional?" provisional":"")})}
+ g.append(outline);
+ const lines=n.label.split("|");lines.forEach((s,i)=>g.append(element("text",{x:0,y:(i-(lines.length-1)/2)*18,class:"node-label "+(n.kind==="entity"?"entity-label":"relation-label")},s)));
+ g.addEventListener("keydown",ev=>{const movement={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[ev.key];if(!movement)return;ev.preventDefault();const step=ev.shiftKey?20:5;nudge(n.id,movement[0]*step,movement[1]*step);store()});
+ shapeElements[n.id]=g;shapes.append(g);
+ }
+}
+function draw(){for(const n of Object.values(nodes)){shapeElements[n.id].setAttribute("transform","translate("+n.x+" "+n.y+")")}renderEdges()}
+function nudge(id,dx,dy){nodes[id].x+=dx;nodes[id].y+=dy;draw()}
+let view={x:0,y:0,w:1000,h:850},fitView={...view};
+function applyView(){svg.setAttribute("viewBox",[view.x,view.y,view.w,view.h].join(" "));document.getElementById("zoom").textContent=Math.round(100*fitView.w/view.w)+"%"}
+function fit(){const list=Object.values(nodes);let l=Math.min(...list.map(n=>n.x-n.w/2))-35,r=Math.max(...list.map(n=>n.x+n.w/2))+35,t=Math.min(...list.map(n=>n.y-n.h/2))-25,b=Math.max(...list.map(n=>n.y+n.h/2))+25;fitView={x:l,y:t,w:r-l,h:b-t};view={...fitView};applyView()}
+function point(e){let p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(svg.getScreenCTM().inverse())}
+function zoomBy(factor,anchor){const next=Math.max(fitView.w*.22,Math.min(fitView.w*4,view.w*factor));const f=next/view.w;const p=anchor||{x:view.x+view.w/2,y:view.y+view.h/2};view={x:p.x+(view.x-p.x)*f,y:p.y+(view.y-p.y)*f,w:view.w*f,h:view.h*f};applyView()}
+let drag=null;
+svg.addEventListener("pointerdown",e=>{if(e.button!==0&&e.button!==1)return;e.preventDefault();const target=e.target.closest("[data-id]");const p=point(e);if(target){const n=nodes[target.dataset.id];drag={type:"node",id:n.id,dx:p.x-n.x,dy:p.y-n.y,pointer:e.pointerId};target.focus({preventScroll:true})}else{drag={type:"pan",x:e.clientX,y:e.clientY,view:{...view},scale:svg.getScreenCTM().a,pointer:e.pointerId};svg.classList.add("panning")}svg.setPointerCapture(e.pointerId)});
+svg.addEventListener("pointermove",e=>{if(!drag||drag.pointer!==e.pointerId)return;if(drag.type==="node"){const p=point(e);nodes[drag.id].x=p.x-drag.dx;nodes[drag.id].y=p.y-drag.dy;draw()}else{view.x=drag.view.x-(e.clientX-drag.x)/drag.scale;view.y=drag.view.y-(e.clientY-drag.y)/drag.scale;applyView()}});
+function stopDrag(e){if(!drag||drag.pointer!==e.pointerId)return;const changed=drag.type==="node";drag=null;svg.classList.remove("panning");if(svg.hasPointerCapture(e.pointerId))svg.releasePointerCapture(e.pointerId);if(changed)store()}
+svg.addEventListener("pointerup",stopDrag);svg.addEventListener("pointercancel",stopDrag);svg.addEventListener("lostpointercapture",stopDrag);
+svg.addEventListener("wheel",e=>{e.preventDefault();zoomBy(Math.exp(Math.max(-150,Math.min(150,e.deltaY))*.0018),point(e))},{passive:false});
+document.getElementById("minus").onclick=()=>zoomBy(1.25);
+document.getElementById("plus").onclick=()=>zoomBy(.8);
+document.getElementById("fit").onclick=fit;
+document.getElementById("reset").onclick=()=>{nodes=structuredClone(defaults);draw();fit();store();status.textContent="Original layout restored"};
+function download(text,name,mime){const url=URL.createObjectURL(new Blob([text],{type:mime}));const a=document.createElement("a");a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1200)}
+document.getElementById("export-svg").onclick=()=>{const copy=svg.cloneNode(true);const all=Object.values(nodes);const x=Math.min(...all.map(n=>n.x-n.w/2))-30,y=Math.min(...all.map(n=>n.y-n.h/2))-30,w=Math.max(...all.map(n=>n.x+n.w/2))-x+30,h=Math.max(...all.map(n=>n.y+n.h/2))-y+30;copy.setAttribute("viewBox",[x,y,w,h].join(" "));copy.setAttribute("width",w);copy.setAttribute("height",h);copy.querySelector("#background").setAttribute("fill","#fff");copy.querySelectorAll("[tabindex]").forEach(n=>n.removeAttribute("tabindex"));download(new XMLSerializer().serializeToString(copy),"African_Solar_Tender_ER_Diagram.svg","image/svg+xml");status.textContent="SVG exported"};
+document.getElementById("save-html").onclick=()=>{const copy=document.documentElement.cloneNode(true);copy.querySelector("#embedded-layout").textContent=JSON.stringify(positions());for(const id of ["edges","cardinalities","shapes"])copy.querySelector("#"+id).replaceChildren();copy.querySelector("#status").textContent="Layout ready";download("<!DOCTYPE html>\n"+copy.outerHTML,"African_Solar_Tender_ER_Custom_Layout.html","text/html");status.textContent="Custom HTML layout exported"};
+createShapes();draw();fit();
+</script>
+</body>
+</html>
