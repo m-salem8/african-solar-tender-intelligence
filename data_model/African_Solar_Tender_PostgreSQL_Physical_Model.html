@@ -1,0 +1,465 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>African Solar Tender Intelligence — Physical data model — PostgreSQL</title>
+<style>
+:root{font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;color:#142c3d;background:#f4f7fa;--border:#d9e3eb;--muted:#607482;--blue:#174e68;--teal:#0c7379}
+*{box-sizing:border-box}body{margin:0}header{background:#fff;border-bottom:1px solid var(--border);padding:16px 24px}h1{font-size:clamp(20px,2.1vw,27px);letter-spacing:-.7px;margin:0;font-weight:650}header p{font-size:13px;color:var(--muted);margin:3px 0 0}.toolbar{background:#fff;display:flex;align-items:center;gap:7px;flex-wrap:wrap;padding:10px 24px;border-bottom:1px solid var(--border)}
+button,select{border:1px solid #cddbe4;border-radius:6px;background:#fff;color:#284759;padding:7px 11px;font:inherit;font-size:12px;min-height:34px;cursor:pointer}button:hover,select:hover{background:#edf5fa}button:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid #087c92;outline-offset:2px}.primary{background:#174e68;color:white;border-color:#174e68}.primary:hover{background:#103d52}.spacer{flex:1}.zoom{min-width:45px;text-align:center;font-size:12px;color:#516674;font-variant-numeric:tabular-nums}.hint{font-size:12px;color:var(--muted)}
+main{padding:16px 20px;display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:14px;align-items:start}.canvas{background:#fff;border:1px solid var(--border);border-radius:10px;overflow:hidden;min-width:0}#diagram{display:block;width:100%;height:calc(100vh - 211px);min-height:540px;touch-action:none;cursor:grab}#diagram.panning{cursor:grabbing}.footer{border-top:1px solid var(--border);padding:8px 12px;color:var(--muted);font-size:12px;display:flex;gap:14px;flex-wrap:wrap}.footer #status{margin-left:auto}
+aside{display:flex;flex-direction:column;gap:10px;max-height:calc(100vh - 166px);overflow:auto;scrollbar-width:thin}aside>details.panel{order:-1}.panel{background:#fff;border:1px solid var(--border);border-radius:10px;padding:15px}.panel h2{margin:0 0 8px;font-size:16px;font-weight:650}.panel h3{margin:14px 0 7px;font-size:12px;color:#597180;text-transform:uppercase;letter-spacing:.6px}.panel p{font-size:12px;color:#4f6574;line-height:1.55;margin:5px 0 10px}.panel strong{color:#193747}.panel summary{font-weight:650;cursor:pointer;font-size:14px}.swatch{display:inline-block;width:12px;height:12px;background:#e6f0f8;border:1px solid #41738c;vertical-align:-1px;margin-right:4px}.bridge-swatch{background:#e8f4f2;border-color:#2b7e7c}.notation{display:grid;grid-template-columns:52px 1fr;gap:7px 8px;font-size:12px;align-items:center}.notation svg{width:50px;height:22px}.tag{display:inline-block;white-space:nowrap;font-size:10px;padding:1px 5px;border-radius:4px;color:#254d64;background:#e6f0f8;font-weight:650;margin-right:4px}.tag.bridge{background:#e8f4f2;color:#176b69}.tag.fk{background:#e8f4f2;color:#176b69}.tag.nullable{background:#f0f2f4;color:#5a6c76}.key{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:11.5px;overflow-wrap:anywhere}#select-table{width:100%;margin-bottom:10px}#table-title{overflow-wrap:anywhere}#inspector .column{border-top:1px solid #e6edf2;padding:8px 0;overflow-wrap:anywhere}#inspector .source{font-size:11px;color:#627684;line-height:1.5;margin:3px 0 0}.note{background:#f1f6fa;padding:9px 10px;border-radius:6px}.sub{color:#627684;font-size:11px}.row-label{font-size:12px;font-weight:600;margin:0 0 3px}.rel-item{font-size:12px;padding:5px 0;border-top:1px solid #e6edf2;overflow-wrap:anywhere}
+.dictionary{margin:0 20px 20px;padding:18px;background:white;border:1px solid var(--border);border-radius:10px}.dictionary>summary{cursor:pointer;font-weight:650}.dictionary h3{font-size:16px;margin:22px 0 6px}.dictionary p{font-size:13px;color:#546a79;margin:4px 0 10px}.dict-table{width:100%;border-collapse:collapse;font-size:12px;table-layout:fixed}.dict-table th,.dict-table td{padding:7px 8px;text-align:left;border-bottom:1px solid #e3ebf0;vertical-align:top;overflow-wrap:anywhere}.dict-table th{color:#526a79;font-weight:600;background:#f2f6f9}.dict-table th:nth-child(1){width:26%}.dict-table th:nth-child(2){width:11%}.dict-table th:nth-child(3){width:14%}.dict-table th:nth-child(4){width:13%}.dict-table th:nth-child(5){width:36%}
+@media(max-width:1050px){main{grid-template-columns:1fr}aside{max-height:none;display:grid;grid-template-columns:1fr 1fr;align-items:start}#diagram{height:65vh;min-height:430px}.hint{display:none}}
+@media(max-width:660px){header,.toolbar{padding:10px 12px}main{padding:10px}aside{display:flex}.dictionary{margin:0 10px 10px;padding:12px}.spacer{display:none}#diagram{min-height:390px}.dict-table td,.dict-table th{padding:5px 3px;font-size:10px}}
+
+.norm-link{display:inline-flex;align-items:center;text-decoration:none;border:1px solid #cddbe4;border-radius:6px;padding:7px 11px;font-size:12px;color:#284759;background:#fff;min-height:34px}.norm-link:hover{background:#edf5fa}
+.normalization{margin:0 20px 20px;background:#fff;border:1px solid var(--border);border-radius:10px;padding:19px;scroll-margin-top:12px}.normalization h2{font-size:20px;margin:0 0 5px;letter-spacing:-.4px}.normalization h3{font-size:16px;margin:0 0 8px;letter-spacing:-.2px}.normalization h4{font-size:12px;margin:13px 0 5px;color:#476474}.normalization p{font-size:13px;color:#4f6574;line-height:1.55;margin:5px 0 10px}.normalization code{font-size:12px;overflow-wrap:anywhere;color:#174e68}.norm-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px;margin-top:15px}.norm-card{padding:14px;border:1px solid var(--border);border-radius:8px;min-width:0}.norm-card .dict-table{table-layout:auto;font-size:11.5px}.norm-card .dict-table th,.norm-card .dict-table td{width:auto;padding:6px}.normalization .norm-note{padding:10px 12px;border-left:3px solid #0c7379;background:#f1f6fa;margin:14px 0}.norm-validation{margin-top:19px}.norm-validation .dict-table th:nth-child(1){width:28%}
+@media(max-width:1050px){.norm-grid{grid-template-columns:1fr}}
+@media(max-width:660px){.normalization{margin:0 10px 10px;padding:12px}}
+
+.physical-overview{margin:0 20px 20px;padding:20px;background:white;border:1px solid var(--border);border-radius:10px;scroll-margin-top:12px}.physical-overview h2{font-size:20px;margin:0 0 8px;letter-spacing:-.4px}.physical-overview h3{margin:18px 0 8px;font-size:15px}.physical-overview p,.physical-overview li{font-size:13px;color:#4f6574;line-height:1.55}.layer-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.layer{border:1px solid var(--border);padding:12px;border-radius:8px;min-width:0}.layer strong{display:block;color:#193747}.layer span{font-size:12px;color:#526b7a}.ddl-code{background:#f1f6fa;border:1px solid #dce5ec;border-radius:7px;overflow:auto;max-height:420px;padding:12px;color:#183a4e;font:12px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre}.sql-detail{margin:10px 0;border:1px solid var(--border);padding:10px;border-radius:7px}.sql-detail summary{font-weight:600;cursor:pointer;overflow-wrap:anywhere}.reference-note{padding:10px 12px;border-left:3px solid #0c7379;background:#f1f6fa}.physical-overview a{color:#0b5b73}
+@media(max-width:850px){.layer-grid{grid-template-columns:1fr 1fr}}@media(max-width:500px){.layer-grid{grid-template-columns:1fr}.physical-overview{margin:0 10px 10px;padding:12px}}
+</style></head>
+<body><header><h1>African Solar Tender Intelligence</h1><p>Physical relational model · PostgreSQL · Silver · Reference only, not deployed</p></header>
+<div class="toolbar" aria-label="Diagram controls"><button id="minus" aria-label="Zoom out">−</button><span id="zoom" class="zoom">100%</span><button id="plus" aria-label="Zoom in">+</button><button id="fit">Fit diagram</button><button id="reset">Reset layout</button><select id="mode" aria-label="Visible columns"><option value="compact">Keys + overview</option><option value="full">All columns</option></select><a class="norm-link" href="#physical-design">Physical design</a><a class="norm-link" href="#sql-reference">SQL DDL</a><button id="focus" aria-pressed="false">Focus selected table</button><span class="spacer"></span><span class="hint">Drag tables · Pan empty space · Scroll to zoom</span><button id="svg-export">Export SVG</button><button id="html-export" class="primary">Save layout as HTML</button></div>
+<main><section class="canvas" aria-label="Interactive physical ER diagram">
+<svg id="diagram" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1900 1260" role="img" aria-label="Fourteen PostgreSQL tables with SQL types and Crow's Foot relationships">
+<defs><pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".7" fill="#c6d6e0" opacity=".6"/></pattern></defs>
+<style>
+.edge{fill:none;stroke:#8799a6;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}.edge-mark{fill:none;stroke:#607b8b;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}.edge-circle{fill:#fff;stroke:#607b8b;stroke-width:1.7}.active-edge{stroke:#0b7281;stroke-width:2.6}.active-circle{stroke:#0b7281;stroke-width:2.4}
+.table-node{cursor:grab;outline:none}.table-node:active{cursor:grabbing}.table-node:focus .table-outline,.selected .table-outline{stroke:#087c92;stroke-width:3}.table-outline{fill:#fff;stroke:#8da8b9;stroke-width:1.5}.core-head{fill:#164e68}.bridge-head{fill:#176d72}.table-title{font:600 16px system-ui,sans-serif;fill:white;dominant-baseline:central}.table-kind{font:500 10px system-ui,sans-serif;fill:#dcebf0;text-anchor:end;dominant-baseline:central}.column-text{font:13px ui-monospace,Consolas,monospace;fill:#193747;dominant-baseline:central}.type-text{font:12px ui-monospace,Consolas,monospace;fill:#536f81;text-anchor:end;dominant-baseline:central}.key-text{font:600 11px system-ui,sans-serif;fill:#164e68;dominant-baseline:central;text-anchor:middle}.key-badge{fill:#e3edf6}.fk-badge{fill:#def0ec}.row-sep{stroke:#e6edf2;stroke-width:1}.footer-text{font:11px system-ui,sans-serif;fill:#647985;dominant-baseline:central}.table-node text{pointer-events:none}.dimmed{opacity:.17}.table-node.dimmed{opacity:.30}
+</style>
+<rect id="background" x="-100000" y="-100000" width="200000" height="200000" fill="url(#grid)"/><g id="links"></g><g id="tables"></g>
+</svg>
+<div class="footer"><span><span class="swatch"></span> Core table</span><span><span class="swatch bridge-swatch"></span> Bridge table</span><span>Click a table to inspect all attributes</span><span id="status" role="status" aria-live="polite">Layout ready</span></div></section>
+<aside aria-label="Notation and table details">
+<section class="panel"><h2>Table inspector</h2><select id="select-table" aria-label="Select table"></select><div id="inspector"></div></section>
+<details class="panel" open><summary>Notation guide</summary>
+<h3>Keys</h3><div class="notation"><span class="tag">PK</span><span>Primary key — unique and not null (enforced)</span><span class="tag fk">FK</span><span>Foreign key — refers to an existing parent (enforced)</span><span class="tag">PK/FK</span><span>Part of a composite primary key and a foreign key</span><span class="tag">UQ*</span><span>Composite UNIQUE constraint on the source namespace and source ID</span></div>
+<h3>Crow's Foot endpoints</h3>
+<div class="notation">
+<svg viewBox="0 0 50 22"><path d="M2 11 H48 M34 4 V18 M44 4 V18" stroke="#607b8b" stroke-width="1.5" fill="none"/></svg><span><strong>1</strong> — Exactly one</span>
+<svg viewBox="0 0 50 22"><path d="M2 11 H48 M44 4 V18" stroke="#607b8b" stroke-width="1.5" fill="none"/><circle cx="30" cy="11" r="5" stroke="#607b8b" stroke-width="1.5" fill="white"/></svg><span><strong>0..1</strong> — Zero or one</span>
+<svg viewBox="0 0 50 22"><path d="M2 11 H48 M30 4 V18 M35 11 L47 3 M35 11 L47 19" stroke="#607b8b" stroke-width="1.5" fill="none"/></svg><span><strong>1..N</strong> — One or many (notation reference)</span>
+<svg viewBox="0 0 50 22"><path d="M2 11 H48 M35 11 L47 3 M35 11 L47 19" stroke="#607b8b" stroke-width="1.5" fill="none"/><circle cx="27" cy="11" r="5" stroke="#607b8b" stroke-width="1.5" fill="white"/></svg><span><strong>0..N</strong> — Zero or many</span>
+</div><p class="note">Read each endpoint from the opposite table. A nullable project foreign key allows an unresolved project reference; bridge-table keys require valid referenced records. Verified notice/contract and package/contract links require explicit evidence.</p>
+<h3>Design scope</h3><p>Physical types target PostgreSQL. PK/FK, NOT NULL, UNIQUE and explicit CHECK constraints are enforced. Business dates are DATE; ingestion metadata uses TIMESTAMPTZ. The schema remains a reference, not a deployed database.</p></details>
+</aside></main>
+
+
+
+<section class="physical-overview" id="physical-design">
+<h2>Physical storage design — PostgreSQL</h2>
+<p>Target: a PostgreSQL database named <code>solar_intelligence</code> (proposed), organized with separate Bronze, Silver and Gold schemas. The user can run PostgreSQL locally or in Docker. This document is a reference; it does not create resources.</p>
+<div class="layer-grid">
+<div class="layer"><strong>Landing zone</strong><code>data/raw/</code><br><span>Original JSON, XML, Excel and PDF files on disk or object storage. Keep files immutable with retrieval metadata.</span></div>
+<div class="layer"><strong>Bronze</strong><code>bronze</code><br><span>Append-oriented raw-record metadata and optional JSONB payloads; retain XML, Excel and PDFs as original files with references.</span></div>
+<div class="layer"><strong>Silver</strong><code>silver</code><br><span>14 validated normalized relational tables. The interactive diagram shows these tables.</span></div>
+<div class="layer"><strong>Gold</strong><code>gold</code><br><span>Future star schema, SQL/dbt transformations and business intelligence views.</span></div>
+</div>
+<h3>Physical design decisions</h3>
+<table class="dict-table"><thead><tr><th>Topic</th><th>Proposed implementation and reason</th></tr></thead><tbody>
+<tr><td>Storage engine</td><td>Ordinary persistent PostgreSQL relational tables, transactions and WAL; use backups and retained Bronze snapshots for recovery, not Delta time travel.</td></tr>
+<tr><td>Integrity</td><td>Enforced PRIMARY KEY, FOREIGN KEY, NOT NULL and UNIQUE constraints. Foreign keys use default NO ACTION: reject parent deletion while references exist. Explicit CHECK for known coverage percentages. Source validation remains necessary to avoid incorrect but structurally valid matches.</td></tr>
+<tr><td>Stable internal keys</td><td>TEXT keys match the Databricks design's STRING keys. Use a canonical namespaced deterministic key for stable source IDs; persist identities for organizations, geographies and packages instead of hashing names or generating a new ID each run. UUID or BIGINT surrogate strategies are alternatives, not selected here.</td></tr>
+<tr><td>Business uniqueness</td><td>Proposed UNIQUE(source_system, source ID) for projects, documents, notices and contracts. Validate AfDB repeated contract IDs first; resolve document IDs or stable URL policy. Package references are scoped to projects; no global UNIQUE constraint is assumed.</td></tr>
+<tr><td>Dates</td><td>DATE for business dates at day precision; TIMESTAMPTZ for ingestion events. Store timestamps consistently in UTC and interpret dates separately.</td></tr>
+<tr><td>Amounts</td><td>NUMERIC(20,2), with explicit currency codes. Preserve exact original values in Bronze and adjust scale if profiling shows a genuine need for more precision; no guessed currency or conversion.</td></tr>
+<tr><td>Indexes</td><td>PK and UNIQUE constraints create indexes automatically. Add B-tree indexes to referencing FKs not covered by the leading PK column(s), plus deadline and publication-date indexes for opportunity queries. Review query plans before additional indexes.</td></tr>
+<tr><td>Partitioning</td><td>No manual partitioning initially. Measure growth and query patterns before partitioning large history tables by date.</td></tr>
+<tr><td>Incremental writes</td><td>Stage, deduplicate and validate new records. Use INSERT ... ON CONFLICT on validated unique keys within transactions, preserving the original surrogate key. Keep source versions/history in Bronze; quarantine ambiguous identities.</td></tr>
+<tr><td>Open bids</td><td>Calculate status as of a date in Gold views from eligible notice type, cancellation/revision evidence and deadline. Avoid static open flags and unverified joins.</td></tr>
+</tbody></table>
+<h3>Comparison with the Databricks physical model</h3>
+<table class="dict-table"><thead><tr><th>Topic</th><th>PostgreSQL</th><th>Databricks / Delta</th></tr></thead><tbody>
+<tr><td>Namespaces</td><td>Database + schema</td><td>Unity Catalog + schema</td></tr><tr><td>Identifier type</td><td>TEXT</td><td>STRING</td></tr><tr><td>Money</td><td>NUMERIC(20,2)</td><td>DECIMAL(20,2)</td></tr><tr><td>PK/FK/UNIQUE</td><td>Enforced</td><td>Informational; validate in pipeline</td></tr><tr><td>Performance</td><td>B-tree indexes; query-plan tuning</td><td>File layout, data skipping and clustering where appropriate</td></tr><tr><td>Upsert</td><td>INSERT ... ON CONFLICT</td><td>MERGE INTO</td></tr><tr><td>Recovery</td><td>Backups/WAL; retained raw snapshots</td><td>Delta versions and retained raw snapshots</td></tr>
+</tbody></table>
+<p class="reference-note"><strong>Reference only:</strong> The logical 14-table model remains the same. Ingestion tracking, organization source-identity mapping and Gold tables remain future technical design. No database or pipeline is deployed. The SQL has not been executed against PostgreSQL.</p>
+<p>Official references: <a href="https://www.postgresql.org/docs/current/ddl-constraints.html">PostgreSQL constraints</a> · <a href="https://www.postgresql.org/docs/current/sql-insert.html">INSERT and ON CONFLICT</a>.</p>
+</section>
+<section class="physical-overview" id="sql-reference">
+<h2>PostgreSQL DDL reference — 14 Silver tables</h2>
+<p>Connect to the intended PostgreSQL database first. Create schemas and tables in dependency order after validating source IDs. This is proposed DDL, not a migration applied to an existing database; CREATE IF NOT EXISTS will not reconcile an already incompatible schema.</p>
+<pre class="ddl-code">-- Connect to the proposed solar_intelligence database first.
+CREATE SCHEMA IF NOT EXISTS bronze;
+CREATE SCHEMA IF NOT EXISTS silver;
+CREATE SCHEMA IF NOT EXISTS gold;</pre>
+<details class="sql-detail"><summary>silver.geographies</summary><pre class="ddl-code">CREATE TABLE IF NOT EXISTS silver.geographies (
+    geography_key TEXT NOT NULL,
+    geography_name TEXT NOT NULL,
+    geography_type TEXT NOT NULL,
+    country_code TEXT,
+    CONSTRAINT pk_geographies PRIMARY KEY (geography_key)
+);</pre></details>
+<details class="sql-detail"><summary>silver.projects</summary><pre class="ddl-code">CREATE TABLE IF NOT EXISTS silver.projects (
+    project_key TEXT NOT NULL,
+    source_system TEXT NOT NULL,
+    source_project_id TEXT NOT NULL,
+    project_name TEXT NOT NULL,
+    project_description TEXT,
+    project_status_raw TEXT,
+    project_status TEXT,
+    sector TEXT,
+    approval_date DATE,
+    planned_start_date DATE,
+    actual_start_date DATE,
+    planned_end_date DATE,
+    actual_end_date DATE,
+    closing_date DATE,
+    source_updated_date DATE,
+    source_url TEXT,
+    ingested_at TIMESTAMPTZ NOT NULL,
+    CONSTRAINT pk_projects PRIMARY KEY (project_key),
+    CONSTRAINT uq_projects_source UNIQUE (source_system, source_project_id)
+);</pre></details>
+<details class="sql-detail"><summary>silver.organizations</summary><pre class="ddl-code">CREATE TABLE IF NOT EXISTS silver.organizations (
+    organization_key TEXT NOT NULL,
+    organization_name TEXT NOT NULL,
+    reported_geography_key TEXT,
+    organization_type TEXT,
+    website TEXT,
+    public_email TEXT,
+    identity_status TEXT NOT NULL,
+    ingested_at TIMESTAMPTZ NOT NULL,
+    CONSTRAINT pk_organizations PRIMARY KEY (organization_key),
+    CONSTRAINT fk_organizations_reported_geography_key FOREIGN KEY (reported_geography_key) REFERENCES silver.geographies (geography_key)
+);</pre></details>
+<details class="sql-detail"><summary>silver.documents</summary><pre class="ddl-code">CREATE TABLE IF NOT EXISTS silver.documents (
+    document_key TEXT NOT NULL,
+    project_key TEXT,
+    source_system TEXT NOT NULL,
+    source_document_id TEXT NOT NULL,
+    source_project_id TEXT,
+    document_title TEXT,
+    document_type TEXT,
+    document_date DATE,
+    disclosure_date DATE,
+    language TEXT,
+    document_url TEXT NOT NULL,
+    content_hash TEXT,
+    ingested_at TIMESTAMPTZ NOT NULL,
+    CONSTRAINT pk_documents PRIMARY KEY (document_key),
+    CONSTRAINT fk_documents_project_key FOREIGN KEY (project_key) REFERENCES silver.projects (project_key),
+    CONSTRAINT uq_documents_source UNIQUE (source_system, source_document_id)
+);</pre></details>
+<details class="sql-detail"><summary>silver.procurement_notices</summary><pre class="ddl-code">CREATE TABLE IF NOT EXISTS silver.procurement_notices (
+    notice_key TEXT NOT NULL,
+    project_key TEXT,
+    source_system TEXT NOT NULL,
+    source_notice_id TEXT NOT NULL,
+    source_project_id TEXT,
+    notice_type TEXT,
+    notice_status_raw TEXT,
+    publication_date DATE,
+    submission_deadline_date DATE,
+    bid_reference_no TEXT,
+    bid_description TEXT,
+    notice_text TEXT,
+    procurement_method TEXT,
+    procurement_group TEXT,
+    reported_geography TEXT,
+    source_url TEXT,
+    ingested_at TIMESTAMPTZ NOT NULL,
+    CONSTRAINT pk_procurement_notices PRIMARY KEY (notice_key),
+    CONSTRAINT fk_procurement_notices_project_key FOREIGN KEY (project_key) REFERENCES silver.projects (project_key),
+    CONSTRAINT uq_procurement_notices_source UNIQUE (source_system, source_notice_id)
+);</pre></details>
+<details class="sql-detail"><summary>silver.procurement_packages</summary><pre class="ddl-code">CREATE TABLE IF NOT EXISTS silver.procurement_packages (
+    package_key TEXT NOT NULL,
+    project_key TEXT,
+    source_system TEXT NOT NULL,
+    package_reference TEXT,
+    package_description TEXT,
+    procurement_category TEXT,
+    procurement_method TEXT,
+    estimated_amount NUMERIC(20,2),
+    estimated_currency TEXT,
+    planned_publication_date DATE,
+    planned_bid_opening_date DATE,
+    planned_submission_deadline DATE,
+    planned_signature_date DATE,
+    plan_status_raw TEXT,
+    ingested_at TIMESTAMPTZ NOT NULL,
+    CONSTRAINT pk_procurement_packages PRIMARY KEY (package_key),
+    CONSTRAINT fk_procurement_packages_project_key FOREIGN KEY (project_key) REFERENCES silver.projects (project_key)
+);</pre></details>
+<details class="sql-detail"><summary>silver.contracts</summary><pre class="ddl-code">CREATE TABLE IF NOT EXISTS silver.contracts (
+    contract_key TEXT NOT NULL,
+    project_key TEXT,
+    source_system TEXT NOT NULL,
+    source_contract_id TEXT NOT NULL,
+    source_project_id TEXT,
+    contract_description TEXT,
+    contract_reference TEXT,
+    signature_date DATE,
+    reporting_year INTEGER,
+    procurement_category TEXT,
+    procurement_method TEXT,
+    contract_amount NUMERIC(20,2),
+    contract_currency TEXT,
+    amount_usd_equivalent NUMERIC(20,2),
+    reported_geography TEXT,
+    ingested_at TIMESTAMPTZ NOT NULL,
+    CONSTRAINT pk_contracts PRIMARY KEY (contract_key),
+    CONSTRAINT fk_contracts_project_key FOREIGN KEY (project_key) REFERENCES silver.projects (project_key),
+    CONSTRAINT uq_contracts_source UNIQUE (source_system, source_contract_id)
+);</pre></details>
+<details class="sql-detail"><summary>silver.project_geographies</summary><pre class="ddl-code">CREATE TABLE IF NOT EXISTS silver.project_geographies (
+    project_key TEXT NOT NULL,
+    geography_key TEXT NOT NULL,
+    coverage_percentage NUMERIC(7,4),
+    source_evidence TEXT,
+    CONSTRAINT pk_project_geographies PRIMARY KEY (project_key, geography_key),
+    CONSTRAINT fk_project_geographies_project_key FOREIGN KEY (project_key) REFERENCES silver.projects (project_key),
+    CONSTRAINT fk_project_geographies_geography_key FOREIGN KEY (geography_key) REFERENCES silver.geographies (geography_key),
+    CONSTRAINT ck_coverage_percentage CHECK (coverage_percentage BETWEEN 0 AND 100)
+);</pre></details>
+<details class="sql-detail"><summary>silver.project_organizations</summary><pre class="ddl-code">CREATE TABLE IF NOT EXISTS silver.project_organizations (
+    project_key TEXT NOT NULL,
+    organization_key TEXT NOT NULL,
+    role TEXT NOT NULL,
+    source_evidence TEXT,
+    CONSTRAINT pk_project_organizations PRIMARY KEY (project_key, organization_key, role),
+    CONSTRAINT fk_project_organizations_project_key FOREIGN KEY (project_key) REFERENCES silver.projects (project_key),
+    CONSTRAINT fk_project_organizations_organization_key FOREIGN KEY (organization_key) REFERENCES silver.organizations (organization_key)
+);</pre></details>
+<details class="sql-detail"><summary>silver.notice_organizations</summary><pre class="ddl-code">CREATE TABLE IF NOT EXISTS silver.notice_organizations (
+    notice_key TEXT NOT NULL,
+    organization_key TEXT NOT NULL,
+    role TEXT NOT NULL,
+    contact_name TEXT,
+    contact_email TEXT,
+    contact_phone TEXT,
+    contact_address TEXT,
+    source_evidence TEXT,
+    CONSTRAINT pk_notice_organizations PRIMARY KEY (notice_key, organization_key, role),
+    CONSTRAINT fk_notice_organizations_notice_key FOREIGN KEY (notice_key) REFERENCES silver.procurement_notices (notice_key),
+    CONSTRAINT fk_notice_organizations_organization_key FOREIGN KEY (organization_key) REFERENCES silver.organizations (organization_key)
+);</pre></details>
+<details class="sql-detail"><summary>silver.contract_organizations</summary><pre class="ddl-code">CREATE TABLE IF NOT EXISTS silver.contract_organizations (
+    contract_key TEXT NOT NULL,
+    organization_key TEXT NOT NULL,
+    role TEXT NOT NULL,
+    allocated_amount NUMERIC(20,2),
+    allocated_currency TEXT,
+    source_evidence TEXT,
+    CONSTRAINT pk_contract_organizations PRIMARY KEY (contract_key, organization_key, role),
+    CONSTRAINT fk_contract_organizations_contract_key FOREIGN KEY (contract_key) REFERENCES silver.contracts (contract_key),
+    CONSTRAINT fk_contract_organizations_organization_key FOREIGN KEY (organization_key) REFERENCES silver.organizations (organization_key)
+);</pre></details>
+<details class="sql-detail"><summary>silver.document_packages</summary><pre class="ddl-code">CREATE TABLE IF NOT EXISTS silver.document_packages (
+    document_key TEXT NOT NULL,
+    package_key TEXT NOT NULL,
+    evidence_reference TEXT,
+    evidence_note TEXT,
+    CONSTRAINT pk_document_packages PRIMARY KEY (document_key, package_key),
+    CONSTRAINT fk_document_packages_document_key FOREIGN KEY (document_key) REFERENCES silver.documents (document_key),
+    CONSTRAINT fk_document_packages_package_key FOREIGN KEY (package_key) REFERENCES silver.procurement_packages (package_key)
+);</pre></details>
+<details class="sql-detail"><summary>silver.notice_contracts</summary><pre class="ddl-code">CREATE TABLE IF NOT EXISTS silver.notice_contracts (
+    notice_key TEXT NOT NULL,
+    contract_key TEXT NOT NULL,
+    verified_reference TEXT NOT NULL,
+    source_evidence TEXT NOT NULL,
+    CONSTRAINT pk_notice_contracts PRIMARY KEY (notice_key, contract_key),
+    CONSTRAINT fk_notice_contracts_notice_key FOREIGN KEY (notice_key) REFERENCES silver.procurement_notices (notice_key),
+    CONSTRAINT fk_notice_contracts_contract_key FOREIGN KEY (contract_key) REFERENCES silver.contracts (contract_key)
+);</pre></details>
+<details class="sql-detail"><summary>silver.package_contracts</summary><pre class="ddl-code">CREATE TABLE IF NOT EXISTS silver.package_contracts (
+    package_key TEXT NOT NULL,
+    contract_key TEXT NOT NULL,
+    verified_reference TEXT NOT NULL,
+    source_evidence TEXT NOT NULL,
+    CONSTRAINT pk_package_contracts PRIMARY KEY (package_key, contract_key),
+    CONSTRAINT fk_package_contracts_package_key FOREIGN KEY (package_key) REFERENCES silver.procurement_packages (package_key),
+    CONSTRAINT fk_package_contracts_contract_key FOREIGN KEY (contract_key) REFERENCES silver.contracts (contract_key)
+);</pre></details>
+<h3>Proposed indexes</h3><p>These are candidate FK and date indexes, not a claim that every index is necessary. Validate workload and avoid redundant indexes.</p><pre class="ddl-code">CREATE INDEX IF NOT EXISTS ix_project_geographies_geography_key
+    ON silver.project_geographies (geography_key);
+
+CREATE INDEX IF NOT EXISTS ix_project_organizations_organization_key
+    ON silver.project_organizations (organization_key);
+
+CREATE INDEX IF NOT EXISTS ix_organizations_reported_geography_key
+    ON silver.organizations (reported_geography_key);
+
+CREATE INDEX IF NOT EXISTS ix_notice_organizations_organization_key
+    ON silver.notice_organizations (organization_key);
+
+CREATE INDEX IF NOT EXISTS ix_contract_organizations_organization_key
+    ON silver.contract_organizations (organization_key);
+
+CREATE INDEX IF NOT EXISTS ix_procurement_notices_project_key
+    ON silver.procurement_notices (project_key);
+
+CREATE INDEX IF NOT EXISTS ix_notice_contracts_contract_key
+    ON silver.notice_contracts (contract_key);
+
+CREATE INDEX IF NOT EXISTS ix_contracts_project_key
+    ON silver.contracts (project_key);
+
+CREATE INDEX IF NOT EXISTS ix_documents_project_key
+    ON silver.documents (project_key);
+
+CREATE INDEX IF NOT EXISTS ix_document_packages_package_key
+    ON silver.document_packages (package_key);
+
+CREATE INDEX IF NOT EXISTS ix_procurement_packages_project_key
+    ON silver.procurement_packages (project_key);
+
+CREATE INDEX IF NOT EXISTS ix_package_contracts_contract_key
+    ON silver.package_contracts (contract_key);
+
+CREATE INDEX IF NOT EXISTS ix_notices_deadline
+    ON silver.procurement_notices (submission_deadline_date);
+
+CREATE INDEX IF NOT EXISTS ix_notices_publication
+    ON silver.procurement_notices (publication_date);</pre>
+<h3>Example incremental upsert</h3>
+<p>Illustrative parameterized operation. A validated, bound source record is required before execution. The existing project_key is preserved on conflict; the source-specific uniqueness rule is the arbiter.</p>
+<pre class="ddl-code">INSERT INTO silver.projects (
+    project_key, source_system, source_project_id,
+    project_name, project_status_raw, ingested_at
+)
+VALUES (
+    :project_key, :source_system, :source_project_id,
+    :project_name, :project_status_raw, :ingested_at
+)
+ON CONFLICT (source_system, source_project_id)
+DO UPDATE SET
+    project_name = COALESCE(EXCLUDED.project_name, projects.project_name),
+    project_status_raw = COALESCE(EXCLUDED.project_status_raw, projects.project_status_raw),
+    ingested_at = EXCLUDED.ingested_at;
+-- :parameters denote driver-bound values, not standalone psql syntax.
+-- Apply only after validating identity, freshness and status rules.</pre>
+<h3>Example integrity validation</h3>
+<pre class="ddl-code">-- A correctly enforced model returns no duplicate source IDs.
+SELECT source_system, source_project_id, COUNT(*) AS n
+FROM silver.projects
+GROUP BY source_system, source_project_id
+HAVING COUNT(*) &gt; 1;
+
+-- An optional unresolved project may be NULL, not an orphan.
+SELECT c.contract_key
+FROM silver.contracts c
+LEFT JOIN silver.projects p ON c.project_key = p.project_key
+WHERE c.project_key IS NOT NULL AND p.project_key IS NULL;
+
+-- Validate allocations only after currency and semantics have been verified.
+-- Reconcile against one contract total at contract grain.</pre>
+</section>
+<section class="normalization" id="normalization" aria-labelledby="normalization-title">
+<h2 id="normalization-title">Normalization and model validation</h2>
+<p>Our logical model is designed around the first three normal forms (1NF, 2NF and 3NF). These examples use project terminology and illustrative identifiers to explain the reasoning behind separating the tables.</p>
+<div class="norm-grid">
+<article class="norm-card">
+<h3>1NF — Atomic values</h3>
+<p><strong>Rule:</strong> A relational field represents one value rather than a repeating list of values.</p>
+<h4>Before: repeating suppliers in a field</h4>
+<table class="dict-table"><thead><tr><th>contract_id</th><th>suppliers</th></tr></thead><tbody><tr><td>1911661</td><td>Sino Soar, Instec</td></tr></tbody></table>
+<h4>After: <code>contract_organizations</code></h4>
+<table class="dict-table"><thead><tr><th>contract_key</th><th>organization_key</th><th>role</th></tr></thead><tbody><tr><td>1</td><td>101</td><td>Awardee</td></tr><tr><td>1</td><td>102</td><td>Awardee</td></tr></tbody></table>
+<p><strong>Why:</strong> Multiple awardees become separate relationship rows, while the contract remains one row. We preserve the raw nested list in the ingestion layer.</p>
+</article>
+<article class="norm-card">
+<h3>2NF — Full key dependency</h3>
+<p><strong>Rule:</strong> In 1NF, every non-key attribute must depend on the whole candidate key, not just part of a composite key.</p>
+<h4>Separate attributes by their true grain</h4>
+<table class="dict-table"><thead><tr><th>Attribute</th><th>Correct table</th></tr></thead><tbody><tr><td>Contract total</td><td><code>contracts</code></td></tr><tr><td>Organization name</td><td><code>organizations</code></td></tr><tr><td>Allocated amount</td><td><code>contract_organizations</code></td></tr></tbody></table>
+<p>The bridge key contains the contract, organization and role. A contract total depends only on the contract, and an organization name depends only on the organization. A supplier allocation belongs to the evidenced relationship.</p>
+<p><strong>Why:</strong> Avoid repeated data, update anomalies and double counting of contract values.</p>
+</article>
+<article class="norm-card">
+<h3>3NF — No transitive dependency</h3>
+<p><strong>Rule:</strong> In 2NF, non-key attributes should not depend transitively on the key through another non-key attribute.</p>
+<h4>Before: repeated location information</h4>
+<table class="dict-table"><thead><tr><th>organization_key</th><th>country_code</th><th>country_name</th></tr></thead><tbody><tr><td>101</td><td>CN</td><td>China</td></tr></tbody></table>
+<h4>After: separate geography reference</h4>
+<table class="dict-table"><thead><tr><th>Table</th><th>Fields</th></tr></thead><tbody><tr><td><code>geographies</code></td><td>geography_key (PK), geography_name, country_code</td></tr><tr><td><code>organizations</code></td><td>organization_key (PK), reported_geography_key (FK)</td></tr></tbody></table>
+<p><strong>Why:</strong> Maintain geographic descriptions in one place. Reported country is source-specific and does not establish shipment origin.</p>
+</article>
+</div>
+<div class="norm-validation">
+<h3>Validation before physical design</h3>
+<table class="dict-table"><thead><tr><th>Engineering check</th><th>Reason and acceptance criteria</th></tr></thead><tbody>
+<tr><td>Primary key uniqueness</td><td>Required primary key fields are non-null, and each key identifies one row at the defined grain.</td></tr>
+<tr><td>Foreign key integrity</td><td>Every non-null foreign key points to an existing parent; unresolved optional references stay null while raw source IDs are retained.</td></tr>
+<tr><td>Composite key uniqueness</td><td>Bridge-table key combinations do not create duplicate relationships; role remains part of role-specific bridge keys.</td></tr>
+<tr><td>Entity resolution</td><td>Merge organizations across sources only with verified identity evidence. Similar names alone are not sufficient.</td></tr>
+<tr><td>Cardinality validation</td><td>Confirm observed relationships and optionality match the model; a shared project ID cannot establish a specific award-to-notice or package-to-contract link.</td></tr>
+<tr><td>Source identifier uniqueness</td><td>Validate source-system + external identifier uniqueness and stable package identity before using these as incremental merge keys.</td></tr>
+<tr><td>Functional dependencies</td><td>Check candidate keys and dependencies across each actual table before claiming compliance with 1NF, 2NF and 3NF.</td></tr>
+<tr><td>Amount reconciliation</td><td>Compare supplier allocations with contract totals only when currency and allocation semantics are known. Do not count the contract total once per awardee.</td></tr>
+</tbody></table>
+</div>
+<p class="norm-note"><strong>Design status:</strong> The proposed model addresses the main normalization principles. Formal compliance, source identifier grain, organization identity and mandatory/optional relationships still require validation against the actual data. No physical SQL constraints have been implemented yet.</p>
+</section>
+
+<details class="dictionary" id="dictionary"><summary>Physical data dictionary — all 14 Silver PostgreSQL tables, SQL types and source mappings</summary><div id="dictionary-body"></div></details>
+<script id="data-model" type="application/json">{"tables": [{"id": "geographies", "label": "geographies", "kind": "core", "x": 0, "y": 0, "grain": "One standardized country or region", "why": "Identify African market opportunities without confusing regions and countries.", "fields": [["geography_key", "PK", "TEXT", "Required", "Stable internal TEXT key assigned by the pipeline; see key policy."], ["geography_name", "", "TEXT", "Required", "Standardized country or regional name"], ["geography_type", "", "TEXT", "Required", "Derived: country or region"], ["country_code", "", "TEXT", "Optional", "Standardized country code; null for region"]], "notes": "Relational table in the PostgreSQL silver schema. PostgreSQL enforces declared PK/FK, NOT NULL and UNIQUE constraints; source-level business validation remains necessary.", "ddl": "CREATE TABLE IF NOT EXISTS silver.geographies (\n    geography_key TEXT NOT NULL,\n    geography_name TEXT NOT NULL,\n    geography_type TEXT NOT NULL,\n    country_code TEXT,\n    CONSTRAINT pk_geographies PRIMARY KEY (geography_key)\n);", "physical_name": "silver.geographies"}, {"id": "project_geographies", "label": "project_geographies", "kind": "bridge", "x": 1, "y": 0, "grain": "One project and geographic area", "why": "Support multinational projects.", "fields": [["project_key", "PK/FK", "TEXT", "Required", "Resolved internal reference"], ["geography_key", "PK/FK", "TEXT", "Required", "Resolved internal reference"], ["coverage_percentage", "", "NUMERIC(7,4)", "Optional", "AfDB IATI recipient-country percentage, if stated"], ["source_evidence", "", "TEXT", "Optional", "Project API record or document reference"]], "notes": "Relational table in the PostgreSQL silver schema. PostgreSQL enforces declared PK/FK, NOT NULL and UNIQUE constraints; source-level business validation remains necessary.", "ddl": "CREATE TABLE IF NOT EXISTS silver.project_geographies (\n    project_key TEXT NOT NULL,\n    geography_key TEXT NOT NULL,\n    coverage_percentage NUMERIC(7,4),\n    source_evidence TEXT,\n    CONSTRAINT pk_project_geographies PRIMARY KEY (project_key, geography_key),\n    CONSTRAINT fk_project_geographies_project_key FOREIGN KEY (project_key) REFERENCES silver.projects (project_key),\n    CONSTRAINT fk_project_geographies_geography_key FOREIGN KEY (geography_key) REFERENCES silver.geographies (geography_key),\n    CONSTRAINT ck_coverage_percentage CHECK (coverage_percentage BETWEEN 0 AND 100)\n);", "physical_name": "silver.project_geographies"}, {"id": "projects", "label": "projects", "kind": "core", "x": 2, "y": 1, "grain": "One source-system project ID", "why": "Identify potentially upcoming and active projects.", "fields": [["project_key", "PK", "TEXT", "Required", "Stable internal TEXT key assigned by the pipeline; see key policy."], ["source_system", "UQ*", "TEXT", "Required", "Ingestion source namespace"], ["source_project_id", "UQ*", "TEXT", "Required", "Source-system identifier; unique with source_system"], ["project_name", "", "TEXT", "Required", "WB project_name; AfDB title"], ["project_description", "", "TEXT", "Optional", "AfDB description; WB project documents"], ["project_status_raw", "", "TEXT", "Optional", "WB projectstatusdisplay; AfDB status_code"], ["project_status", "", "TEXT", "Optional", "Validated status mapping (source may be stale)"], ["sector", "", "TEXT", "Optional", "WB sector1; AfDB IATI detailed XML if present"], ["approval_date", "", "DATE", "Optional", "WB boardapprovaldate"], ["planned_start_date", "", "DATE", "Optional", "AfDB XML activity-date type 1"], ["actual_start_date", "", "DATE", "Optional", "AfDB XML activity-date type 2"], ["planned_end_date", "", "DATE", "Optional", "AfDB XML activity-date type 3"], ["actual_end_date", "", "DATE", "Optional", "AfDB XML activity-date type 4"], ["closing_date", "", "DATE", "Optional", "WB closingdate"], ["source_updated_date", "", "DATE", "Optional", "WB p2a_updated_date; AfDB if verified"], ["source_url", "", "TEXT", "Optional", "WB url; AfDB activity document link"], ["ingested_at", "", "TIMESTAMPTZ", "Required", "Pipeline metadata"]], "notes": "Do not infer planned or actual dates from an ambiguous summary date; project status freshness must be validated. Funding commitments are not automatically total project costs. Relational table in the PostgreSQL silver schema. PostgreSQL enforces declared PK/FK, NOT NULL and UNIQUE constraints; source-level business validation remains necessary.", "ddl": "CREATE TABLE IF NOT EXISTS silver.projects (\n    project_key TEXT NOT NULL,\n    source_system TEXT NOT NULL,\n    source_project_id TEXT NOT NULL,\n    project_name TEXT NOT NULL,\n    project_description TEXT,\n    project_status_raw TEXT,\n    project_status TEXT,\n    sector TEXT,\n    approval_date DATE,\n    planned_start_date DATE,\n    actual_start_date DATE,\n    planned_end_date DATE,\n    actual_end_date DATE,\n    closing_date DATE,\n    source_updated_date DATE,\n    source_url TEXT,\n    ingested_at TIMESTAMPTZ NOT NULL,\n    CONSTRAINT pk_projects PRIMARY KEY (project_key),\n    CONSTRAINT uq_projects_source UNIQUE (source_system, source_project_id)\n);", "physical_name": "silver.projects"}, {"id": "project_organizations", "label": "project_organizations", "kind": "bridge", "x": 3, "y": 0, "grain": "One project, organization and role", "why": "Identify implementing entities, financiers and prospective buyers.", "fields": [["project_key", "PK/FK", "TEXT", "Required", "Resolved internal reference"], ["organization_key", "PK/FK", "TEXT", "Required", "Resolved internal reference"], ["role", "PK", "TEXT", "Required", "AfDB IATI participating-org role; or verified document evidence"], ["source_evidence", "", "TEXT", "Optional", "Source record or document reference"]], "notes": "Relational table in the PostgreSQL silver schema. PostgreSQL enforces declared PK/FK, NOT NULL and UNIQUE constraints; source-level business validation remains necessary.", "ddl": "CREATE TABLE IF NOT EXISTS silver.project_organizations (\n    project_key TEXT NOT NULL,\n    organization_key TEXT NOT NULL,\n    role TEXT NOT NULL,\n    source_evidence TEXT,\n    CONSTRAINT pk_project_organizations PRIMARY KEY (project_key, organization_key, role),\n    CONSTRAINT fk_project_organizations_project_key FOREIGN KEY (project_key) REFERENCES silver.projects (project_key),\n    CONSTRAINT fk_project_organizations_organization_key FOREIGN KEY (organization_key) REFERENCES silver.organizations (organization_key)\n);", "physical_name": "silver.project_organizations"}, {"id": "organizations", "label": "organizations", "kind": "core", "x": 4, "y": 0, "grain": "One resolved organization identity", "why": "Represent suppliers, buyers, implementing agencies and financiers without inheritance.", "fields": [["organization_key", "PK", "TEXT", "Required", "Stable internal TEXT key assigned by the pipeline; see key policy."], ["organization_name", "", "TEXT", "Required", "WB suppinfo.name/contact_organization; AfDB Bidder Name or IATI narrative"], ["reported_geography_key", "FK", "TEXT", "Optional", "Reported nationality/registration, if verified; not shipment origin"], ["organization_type", "", "TEXT", "Optional", "Verified classification only"], ["website", "", "TEXT", "Optional", "Published organization website, if verified"], ["public_email", "", "TEXT", "Optional", "Published organizational contact, where appropriate"], ["identity_status", "", "TEXT", "Required", "Proposed: resolved or provisional"], ["ingested_at", "", "TIMESTAMPTZ", "Required", "Pipeline metadata"]], "notes": "A separate source-identity mapping is anticipated (not yet a core table). Names alone are insufficient to merge institutions. Relational table in the PostgreSQL silver schema. PostgreSQL enforces declared PK/FK, NOT NULL and UNIQUE constraints; source-level business validation remains necessary.", "ddl": "CREATE TABLE IF NOT EXISTS silver.organizations (\n    organization_key TEXT NOT NULL,\n    organization_name TEXT NOT NULL,\n    reported_geography_key TEXT,\n    organization_type TEXT,\n    website TEXT,\n    public_email TEXT,\n    identity_status TEXT NOT NULL,\n    ingested_at TIMESTAMPTZ NOT NULL,\n    CONSTRAINT pk_organizations PRIMARY KEY (organization_key),\n    CONSTRAINT fk_organizations_reported_geography_key FOREIGN KEY (reported_geography_key) REFERENCES silver.geographies (geography_key)\n);", "physical_name": "silver.organizations"}, {"id": "notice_organizations", "label": "notice_organizations", "kind": "bridge", "x": 3, "y": 1, "grain": "One notice, organization and role", "why": "Identify procurement authorities and contacts.", "fields": [["notice_key", "PK/FK", "TEXT", "Required", "Resolved internal reference"], ["organization_key", "PK/FK", "TEXT", "Required", "Resolved internal reference"], ["role", "PK", "TEXT", "Required", "Issuer, procuring entity or other verified role"], ["contact_name", "", "TEXT", "Optional", "WB notice contact_name"], ["contact_email", "", "TEXT", "Optional", "WB contact_email"], ["contact_phone", "", "TEXT", "Optional", "WB contact_phone_no"], ["contact_address", "", "TEXT", "Optional", "WB contact_address"], ["source_evidence", "", "TEXT", "Optional", "Notice or verified document reference"]], "notes": "Relational table in the PostgreSQL silver schema. PostgreSQL enforces declared PK/FK, NOT NULL and UNIQUE constraints; source-level business validation remains necessary.", "ddl": "CREATE TABLE IF NOT EXISTS silver.notice_organizations (\n    notice_key TEXT NOT NULL,\n    organization_key TEXT NOT NULL,\n    role TEXT NOT NULL,\n    contact_name TEXT,\n    contact_email TEXT,\n    contact_phone TEXT,\n    contact_address TEXT,\n    source_evidence TEXT,\n    CONSTRAINT pk_notice_organizations PRIMARY KEY (notice_key, organization_key, role),\n    CONSTRAINT fk_notice_organizations_notice_key FOREIGN KEY (notice_key) REFERENCES silver.procurement_notices (notice_key),\n    CONSTRAINT fk_notice_organizations_organization_key FOREIGN KEY (organization_key) REFERENCES silver.organizations (organization_key)\n);", "physical_name": "silver.notice_organizations"}, {"id": "contract_organizations", "label": "contract_organizations", "kind": "bridge", "x": 4, "y": 1, "grain": "One contract, organization and role", "why": "Support multiple winning suppliers and their allocations.", "fields": [["contract_key", "PK/FK", "TEXT", "Required", "Resolved internal reference"], ["organization_key", "PK/FK", "TEXT", "Required", "Resolved internal reference"], ["role", "PK", "TEXT", "Required", "Awardee/supplier or other evidenced role"], ["allocated_amount", "", "NUMERIC(20,2)", "Optional", "WB suppinfo.supplier_contr_amount; do not infer missing shares"], ["allocated_currency", "", "TEXT", "Optional", "Verified source currency only"], ["source_evidence", "", "TEXT", "Optional", "WB suppinfo or AfDB award record"]], "notes": "Reconciling allocations to contract totals avoids double counting. Relational table in the PostgreSQL silver schema. PostgreSQL enforces declared PK/FK, NOT NULL and UNIQUE constraints; source-level business validation remains necessary.", "ddl": "CREATE TABLE IF NOT EXISTS silver.contract_organizations (\n    contract_key TEXT NOT NULL,\n    organization_key TEXT NOT NULL,\n    role TEXT NOT NULL,\n    allocated_amount NUMERIC(20,2),\n    allocated_currency TEXT,\n    source_evidence TEXT,\n    CONSTRAINT pk_contract_organizations PRIMARY KEY (contract_key, organization_key, role),\n    CONSTRAINT fk_contract_organizations_contract_key FOREIGN KEY (contract_key) REFERENCES silver.contracts (contract_key),\n    CONSTRAINT fk_contract_organizations_organization_key FOREIGN KEY (organization_key) REFERENCES silver.organizations (organization_key)\n);", "physical_name": "silver.contract_organizations"}, {"id": "procurement_notices", "label": "procurement_notices", "kind": "core", "x": 1, "y": 2, "grain": "One source-system procurement notice ID", "why": "Detect newly published and currently open bids.", "fields": [["notice_key", "PK", "TEXT", "Required", "Stable internal TEXT key assigned by the pipeline; see key policy."], ["project_key", "FK", "TEXT", "Optional", "Resolved internal reference; retain unmatched source IDs"], ["source_system", "UQ*", "TEXT", "Required", "Ingestion source namespace"], ["source_notice_id", "UQ*", "TEXT", "Required", "Source-system identifier; unique with source_system"], ["source_project_id", "", "TEXT", "Optional", "WB project_id, retained even if join fails"], ["notice_type", "", "TEXT", "Optional", "WB notice_type"], ["notice_status_raw", "", "TEXT", "Optional", "WB notice_status"], ["publication_date", "", "DATE", "Optional", "WB noticedate"], ["submission_deadline_date", "", "DATE", "Optional", "WB submission_deadline_date; day precision"], ["bid_reference_no", "", "TEXT", "Optional", "WB bid_reference_no"], ["bid_description", "", "TEXT", "Optional", "WB bid_description"], ["notice_text", "", "TEXT", "Optional", "WB notice_text"], ["procurement_method", "", "TEXT", "Optional", "WB procurement_method_name"], ["procurement_group", "", "TEXT", "Optional", "WB procurement_group"], ["reported_geography", "", "TEXT", "Optional", "WB project_ctry_name"], ["source_url", "", "TEXT", "Optional", "Verified notice URL/reference"], ["ingested_at", "", "TIMESTAMPTZ", "Required", "Pipeline metadata"]], "notes": "Open status is derived at query time from eligible notice type, active/cancellation/revision evidence and a valid deadline. Published alone does not mean open. Relational table in the PostgreSQL silver schema. PostgreSQL enforces declared PK/FK, NOT NULL and UNIQUE constraints; source-level business validation remains necessary.", "ddl": "CREATE TABLE IF NOT EXISTS silver.procurement_notices (\n    notice_key TEXT NOT NULL,\n    project_key TEXT,\n    source_system TEXT NOT NULL,\n    source_notice_id TEXT NOT NULL,\n    source_project_id TEXT,\n    notice_type TEXT,\n    notice_status_raw TEXT,\n    publication_date DATE,\n    submission_deadline_date DATE,\n    bid_reference_no TEXT,\n    bid_description TEXT,\n    notice_text TEXT,\n    procurement_method TEXT,\n    procurement_group TEXT,\n    reported_geography TEXT,\n    source_url TEXT,\n    ingested_at TIMESTAMPTZ NOT NULL,\n    CONSTRAINT pk_procurement_notices PRIMARY KEY (notice_key),\n    CONSTRAINT fk_procurement_notices_project_key FOREIGN KEY (project_key) REFERENCES silver.projects (project_key),\n    CONSTRAINT uq_procurement_notices_source UNIQUE (source_system, source_notice_id)\n);", "physical_name": "silver.procurement_notices"}, {"id": "notice_contracts", "label": "notice_contracts", "kind": "bridge", "x": 2, "y": 2, "grain": "One verified notice–contract link", "why": "Link published tender to award without guessing.", "fields": [["notice_key", "PK/FK", "TEXT", "Required", "Resolved internal reference"], ["contract_key", "PK/FK", "TEXT", "Required", "Resolved internal reference"], ["verified_reference", "", "TEXT", "Required", "Matching procurement/lot reference or explicit official linkage"], ["source_evidence", "", "TEXT", "Required", "Supporting source link or document"]], "notes": "A shared project ID does not verify a notice–contract match. Relational table in the PostgreSQL silver schema. PostgreSQL enforces declared PK/FK, NOT NULL and UNIQUE constraints; source-level business validation remains necessary.", "ddl": "CREATE TABLE IF NOT EXISTS silver.notice_contracts (\n    notice_key TEXT NOT NULL,\n    contract_key TEXT NOT NULL,\n    verified_reference TEXT NOT NULL,\n    source_evidence TEXT NOT NULL,\n    CONSTRAINT pk_notice_contracts PRIMARY KEY (notice_key, contract_key),\n    CONSTRAINT fk_notice_contracts_notice_key FOREIGN KEY (notice_key) REFERENCES silver.procurement_notices (notice_key),\n    CONSTRAINT fk_notice_contracts_contract_key FOREIGN KEY (contract_key) REFERENCES silver.contracts (contract_key)\n);", "physical_name": "silver.notice_contracts"}, {"id": "contracts", "label": "contracts", "kind": "core", "x": 3, "y": 2, "grain": "One identifiable source-system awarded contract", "why": "Analyze historic winning companies and contract values.", "fields": [["contract_key", "PK", "TEXT", "Required", "Stable internal TEXT key assigned by the pipeline; see key policy."], ["project_key", "FK", "TEXT", "Optional", "Resolved internal reference; retain unmatched source IDs"], ["source_system", "UQ*", "TEXT", "Required", "Ingestion source namespace"], ["source_contract_id", "UQ*", "TEXT", "Required", "Source-system identifier; unique with source_system"], ["source_project_id", "", "TEXT", "Optional", "WB projectid; AfDB Project Def."], ["contract_description", "", "TEXT", "Optional", "WB contr_desc; AfDB Contract title"], ["contract_reference", "", "TEXT", "Optional", "WB contr_refnum; AfDB Tender num (retain distinct semantics)"], ["signature_date", "", "DATE", "Optional", "WB contr_sgn_date; AfDB Excel has year only"], ["reporting_year", "", "INTEGER", "Optional", "WB year; AfDB Year"], ["procurement_category", "", "TEXT", "Optional", "WB procurement_group_desc; AfDB Expense category"], ["procurement_method", "", "TEXT", "Optional", "WB procu_meth_text; AfDB Proc. mode"], ["contract_amount", "", "NUMERIC(20,2)", "Optional", "WB total_contr_amnt; AfDB Cont. Am. (UAC)"], ["contract_currency", "", "TEXT", "Optional", "AfDB UAC; WB currency not yet verified"], ["amount_usd_equivalent", "", "NUMERIC(20,2)", "Optional", "AfDB Equiv. (USD); no invented WB conversion"], ["reported_geography", "", "TEXT", "Optional", "WB countryshortname; AfDB Project Country"], ["ingested_at", "", "TIMESTAMPTZ", "Required", "Pipeline metadata"]], "notes": "Investigate repeated AfDB contract IDs before enforcing the proposed source uniqueness. Preserve original values and currency semantics. Relational table in the PostgreSQL silver schema. PostgreSQL enforces declared PK/FK, NOT NULL and UNIQUE constraints; source-level business validation remains necessary.", "ddl": "CREATE TABLE IF NOT EXISTS silver.contracts (\n    contract_key TEXT NOT NULL,\n    project_key TEXT,\n    source_system TEXT NOT NULL,\n    source_contract_id TEXT NOT NULL,\n    source_project_id TEXT,\n    contract_description TEXT,\n    contract_reference TEXT,\n    signature_date DATE,\n    reporting_year INTEGER,\n    procurement_category TEXT,\n    procurement_method TEXT,\n    contract_amount NUMERIC(20,2),\n    contract_currency TEXT,\n    amount_usd_equivalent NUMERIC(20,2),\n    reported_geography TEXT,\n    ingested_at TIMESTAMPTZ NOT NULL,\n    CONSTRAINT pk_contracts PRIMARY KEY (contract_key),\n    CONSTRAINT fk_contracts_project_key FOREIGN KEY (project_key) REFERENCES silver.projects (project_key),\n    CONSTRAINT uq_contracts_source UNIQUE (source_system, source_contract_id)\n);", "physical_name": "silver.contracts"}, {"id": "documents", "label": "documents", "kind": "core", "x": 0, "y": 3, "grain": "One identifiable document from a source", "why": "Find disclosures, procurement plans and evidence.", "fields": [["document_key", "PK", "TEXT", "Required", "Stable internal TEXT key assigned by the pipeline; see key policy."], ["project_key", "FK", "TEXT", "Optional", "Resolved internal reference; retain unmatched source IDs"], ["source_system", "UQ*", "TEXT", "Required", "Ingestion source namespace"], ["source_document_id", "UQ*", "TEXT", "Required", "Source-system identifier; unique with source_system"], ["source_project_id", "", "TEXT", "Optional", "WB projectid; IATI activity ID"], ["document_title", "", "TEXT", "Optional", "WB display_title; IATI document-link title"], ["document_type", "", "TEXT", "Optional", "WB docty; IATI document category/title if verified"], ["document_date", "", "DATE", "Optional", "WB docdt (not necessarily publication date)"], ["disclosure_date", "", "DATE", "Optional", "Only when explicitly available"], ["language", "", "TEXT", "Optional", "Source language, if present"], ["document_url", "", "TEXT", "Required", "WB pdfurl; AfDB IATI document-link URL"], ["content_hash", "", "TEXT", "Optional", "Derived hash of retrieved document for version checks"], ["ingested_at", "", "TIMESTAMPTZ", "Required", "Pipeline metadata"]], "notes": "If the source does not publish a document ID, validate a stable URL/identity policy. Document metadata dates do not guarantee that the document content is current. Relational table in the PostgreSQL silver schema. PostgreSQL enforces declared PK/FK, NOT NULL and UNIQUE constraints; source-level business validation remains necessary.", "ddl": "CREATE TABLE IF NOT EXISTS silver.documents (\n    document_key TEXT NOT NULL,\n    project_key TEXT,\n    source_system TEXT NOT NULL,\n    source_document_id TEXT NOT NULL,\n    source_project_id TEXT,\n    document_title TEXT,\n    document_type TEXT,\n    document_date DATE,\n    disclosure_date DATE,\n    language TEXT,\n    document_url TEXT NOT NULL,\n    content_hash TEXT,\n    ingested_at TIMESTAMPTZ NOT NULL,\n    CONSTRAINT pk_documents PRIMARY KEY (document_key),\n    CONSTRAINT fk_documents_project_key FOREIGN KEY (project_key) REFERENCES silver.projects (project_key),\n    CONSTRAINT uq_documents_source UNIQUE (source_system, source_document_id)\n);", "physical_name": "silver.documents"}, {"id": "document_packages", "label": "document_packages", "kind": "bridge", "x": 1, "y": 3, "grain": "One document–procurement package association", "why": "Preserve procurement package evidence and revisions.", "fields": [["document_key", "PK/FK", "TEXT", "Required", "Resolved internal reference"], ["package_key", "PK/FK", "TEXT", "Required", "Resolved internal reference"], ["evidence_reference", "", "TEXT", "Optional", "Supporting PDF page, table or section locator"], ["evidence_note", "", "TEXT", "Optional", "Extraction/validation context"]], "notes": "Multiple evidence pages or document versions may require a separate evidence table later. Relational table in the PostgreSQL silver schema. PostgreSQL enforces declared PK/FK, NOT NULL and UNIQUE constraints; source-level business validation remains necessary.", "ddl": "CREATE TABLE IF NOT EXISTS silver.document_packages (\n    document_key TEXT NOT NULL,\n    package_key TEXT NOT NULL,\n    evidence_reference TEXT,\n    evidence_note TEXT,\n    CONSTRAINT pk_document_packages PRIMARY KEY (document_key, package_key),\n    CONSTRAINT fk_document_packages_document_key FOREIGN KEY (document_key) REFERENCES silver.documents (document_key),\n    CONSTRAINT fk_document_packages_package_key FOREIGN KEY (package_key) REFERENCES silver.procurement_packages (package_key)\n);", "physical_name": "silver.document_packages"}, {"id": "procurement_packages", "label": "procurement_packages", "kind": "core", "x": 2, "y": 3, "grain": "One planned procurement activity or lot within a project", "why": "Identify future tenders from disclosed procurement plans.", "fields": [["package_key", "PK", "TEXT", "Required", "Stable internal TEXT key assigned by the pipeline; see key policy."], ["project_key", "FK", "TEXT", "Optional", "Resolved internal reference; retain unmatched source IDs"], ["source_system", "", "TEXT", "Required", "Ingestion source namespace"], ["package_reference", "", "TEXT", "Optional", "Procurement plan package/lot reference; scoped to project"], ["package_description", "", "TEXT", "Optional", "PDF contract/package description"], ["procurement_category", "", "TEXT", "Optional", "PDF works/goods/consulting category"], ["procurement_method", "", "TEXT", "Optional", "PDF procurement/selection method"], ["estimated_amount", "", "NUMERIC(20,2)", "Optional", "Explicit estimated cost in source table"], ["estimated_currency", "", "TEXT", "Optional", "Explicit estimate currency, e.g. USD"], ["planned_publication_date", "", "DATE", "Optional", "Explicit expected notice/publication date"], ["planned_bid_opening_date", "", "DATE", "Optional", "Explicit planned bid/proposal opening date"], ["planned_submission_deadline", "", "DATE", "Optional", "Explicit expected deadline, distinct from opening"], ["planned_signature_date", "", "DATE", "Optional", "Explicit expected contract signature date"], ["plan_status_raw", "", "TEXT", "Optional", "Plan status where provided"], ["ingested_at", "", "TIMESTAMPTZ", "Required", "Pipeline metadata"]], "notes": "Extract PDF rows with page evidence; plan dates are forecasts and may change. Missing reference requires a stable identity strategy, not an arbitrary duplicate match. Relational table in the PostgreSQL silver schema. PostgreSQL enforces declared PK/FK, NOT NULL and UNIQUE constraints; source-level business validation remains necessary.", "ddl": "CREATE TABLE IF NOT EXISTS silver.procurement_packages (\n    package_key TEXT NOT NULL,\n    project_key TEXT,\n    source_system TEXT NOT NULL,\n    package_reference TEXT,\n    package_description TEXT,\n    procurement_category TEXT,\n    procurement_method TEXT,\n    estimated_amount NUMERIC(20,2),\n    estimated_currency TEXT,\n    planned_publication_date DATE,\n    planned_bid_opening_date DATE,\n    planned_submission_deadline DATE,\n    planned_signature_date DATE,\n    plan_status_raw TEXT,\n    ingested_at TIMESTAMPTZ NOT NULL,\n    CONSTRAINT pk_procurement_packages PRIMARY KEY (package_key),\n    CONSTRAINT fk_procurement_packages_project_key FOREIGN KEY (project_key) REFERENCES silver.projects (project_key)\n);", "physical_name": "silver.procurement_packages"}, {"id": "package_contracts", "label": "package_contracts", "kind": "bridge", "x": 3, "y": 3, "grain": "One verified package–contract link", "why": "Track whether planned procurement resulted in an award.", "fields": [["package_key", "PK/FK", "TEXT", "Required", "Resolved internal reference"], ["contract_key", "PK/FK", "TEXT", "Required", "Resolved internal reference"], ["verified_reference", "", "TEXT", "Required", "Verified package/lot or explicit source linkage"], ["source_evidence", "", "TEXT", "Required", "Supporting source document or reference"]], "notes": "Do not match solely by title or shared project ID. Relational table in the PostgreSQL silver schema. PostgreSQL enforces declared PK/FK, NOT NULL and UNIQUE constraints; source-level business validation remains necessary.", "ddl": "CREATE TABLE IF NOT EXISTS silver.package_contracts (\n    package_key TEXT NOT NULL,\n    contract_key TEXT NOT NULL,\n    verified_reference TEXT NOT NULL,\n    source_evidence TEXT NOT NULL,\n    CONSTRAINT pk_package_contracts PRIMARY KEY (package_key, contract_key),\n    CONSTRAINT fk_package_contracts_package_key FOREIGN KEY (package_key) REFERENCES silver.procurement_packages (package_key),\n    CONSTRAINT fk_package_contracts_contract_key FOREIGN KEY (contract_key) REFERENCES silver.contracts (contract_key)\n);", "physical_name": "silver.package_contracts"}], "edges": [["projects", "project_geographies", "1", "0..N"], ["geographies", "project_geographies", "1", "0..N"], ["projects", "project_organizations", "1", "0..N"], ["organizations", "project_organizations", "1", "0..N"], ["projects", "documents", "0..1", "0..N"], ["projects", "procurement_packages", "0..1", "0..N"], ["projects", "procurement_notices", "0..1", "0..N"], ["projects", "contracts", "0..1", "0..N"], ["documents", "document_packages", "1", "0..N"], ["procurement_packages", "document_packages", "1", "0..N"], ["procurement_notices", "notice_organizations", "1", "0..N"], ["organizations", "notice_organizations", "1", "0..N"], ["contracts", "contract_organizations", "1", "0..N"], ["organizations", "contract_organizations", "1", "0..N"], ["procurement_notices", "notice_contracts", "1", "0..N"], ["contracts", "notice_contracts", "1", "0..N"], ["procurement_packages", "package_contracts", "1", "0..N"], ["contracts", "package_contracts", "1", "0..N"], ["geographies", "organizations", "0..1", "0..N"]], "ddl_order": ["geographies", "projects", "organizations", "documents", "procurement_notices", "procurement_packages", "contracts", "project_geographies", "project_organizations", "notice_organizations", "contract_organizations", "document_packages", "notice_contracts", "package_contracts"]}</script>
+<script id="embedded-layout" type="application/json">{}</script>
+<script>
+"use strict";
+const model=JSON.parse(document.getElementById("data-model").textContent), definitions=Object.fromEntries(model.tables.map(t=>[t.id,t])), edges=model.edges;
+const svg=document.getElementById("diagram"), links=document.getElementById("links"), layer=document.getElementById("tables"), select=document.getElementById("select-table"), modeSelect=document.getElementById("mode"), status=document.getElementById("status");
+const W=445, HEAD=39, ROW=23, FOOT=24, keyName="african-solar-postgresql-physical-erd-v1";
+let mode="compact",selected="projects",focused=false,positions={compact:{},full:{}},nodes={},elements={},view={x:0,y:0,w:2540,h:1260},fitView={...view};
+const ns="http://www.w3.org/2000/svg";
+function svgEl(tag,attrs={},text){let el=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,v);if(text!==undefined)el.textContent=text;return el}
+function htmlEl(tag,txt,cls){let el=document.createElement(tag);if(txt!==undefined)el.textContent=txt;if(cls)el.className=cls;return el}
+function visibleFields(t){if(mode==="full")return t.fields;const keys=t.fields.filter(f=>f[1].includes("PK")||f[1]==="FK"||f[1]==="UQ*");return [...keys,...t.fields.filter(f=>!keys.includes(f))].slice(0,Math.max(4,keys.length))}
+function layoutDefaults(m){const heights={};for(const t of model.tables){const count=m==="full"?t.fields.length:Math.max(4,t.fields.filter(f=>f[1].includes("PK")||f[1]==="FK"||f[1]==="UQ*").length);heights[t.y]=Math.max(heights[t.y]||0,HEAD+count*ROW+FOOT)}let y=45;const ys={};for(let row=0;row<4;row++){ys[row]=y;y+=(heights[row]||160)+115}return Object.fromEntries(model.tables.map(t=>[t.id,{x:45+t.x*535,y:ys[t.y]}]))}
+function validPositions(input,m){let result=layoutDefaults(m);for(const [id,p] of Object.entries(input||{}))if(definitions[id]&&p&&Number.isFinite(p.x)&&Number.isFinite(p.y))result[id]={x:Math.max(-10000,Math.min(10000,p.x)),y:Math.max(-10000,Math.min(10000,p.y))};return result}
+function restore(input){if(!input||typeof input!=="object")return;positions.compact=validPositions(input.positions?.compact,"compact");positions.full=validPositions(input.positions?.full,"full");if(input.mode==="full")mode="full"}
+try{const embedded=JSON.parse(document.getElementById("embedded-layout").textContent);if(embedded.positions)restore(embedded);else restore(JSON.parse(localStorage.getItem(keyName)||"{}"))}catch{}
+positions.compact=validPositions(positions.compact,"compact");positions.full=validPositions(positions.full,"full");modeSelect.value=mode;
+function state(){return {positions,mode}}
+function persist(){try{localStorage.setItem(keyName,JSON.stringify(state()));status.textContent="Layout saved in this browser"}catch{status.textContent="Use Save layout as HTML to keep changes"}}
+function buildNodes(){nodes={};elements={};layer.replaceChildren();for(const t of model.tables){const fields=visibleFields(t),p=positions[mode][t.id];let n={...t,x:p.x,y:p.y,w:W,h:HEAD+fields.length*ROW+FOOT,shown:fields};nodes[t.id]=n;let g=svgEl("g",{class:"table-node","data-id":n.id,tabindex:"0",role:"group","aria-label":t.label+", "+t.kind+" table; select or use arrow keys to move"});g.append(svgEl("rect",{width:n.w,height:n.h,rx:5,class:"table-outline"}));g.append(svgEl("path",{d:"M0 5 Q0 0 5 0 H"+(n.w-5)+" Q"+n.w+" 0 "+n.w+" 5 V"+HEAD+" H0 Z",class:n.kind==="core"?"core-head":"bridge-head"}));g.append(svgEl("text",{x:10,y:HEAD/2,class:"table-title"},n.label));g.append(svgEl("text",{x:n.w-10,y:HEAD/2,class:"table-kind"},n.kind==="core"?"CORE":"BRIDGE"));
+fields.forEach((f,i)=>{const y=HEAD+i*ROW;g.append(svgEl("path",{d:"M0 "+y+" H"+n.w,class:"row-sep"}));if(f[1]){g.append(svgEl("rect",{x:8,y:y+4,width:47,height:15,rx:3,class:f[1].includes("FK")?"fk-badge":"key-badge"}));g.append(svgEl("text",{x:31.5,y:y+11.5,class:"key-text"},f[1]))}g.append(svgEl("text",{x:63,y:y+11.5,class:"column-text"},f[0]));g.append(svgEl("text",{x:n.w-10,y:y+11.5,class:"type-text"},f[2]))});const fy=HEAD+fields.length*ROW;g.append(svgEl("path",{d:"M0 "+fy+" H"+n.w,class:"row-sep"}));g.append(svgEl("text",{x:10,y:fy+12,class:"footer-text"},fields.length<t.fields.length?"+ "+(t.fields.length-fields.length)+" more columns · inspect table":t.fields.length+" columns · inspect table"));g.addEventListener("keydown",ev=>{const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[ev.key];if(d){ev.preventDefault();move(t.id,n.x+d[0]*(ev.shiftKey?20:5),n.y+d[1]*(ev.shiftKey?20:5));persist()}else if(ev.key==="Enter"||ev.key===" "){ev.preventDefault();choose(t.id)}});elements[t.id]=g;layer.append(g)}draw()}
+function positionNodes(){for(const n of Object.values(nodes))elements[n.id].setAttribute("transform","translate("+n.x+" "+n.y+")")}
+const dirs=[{x:1,y:0},{x:-1,y:0},{x:0,y:1},{x:0,y:-1}];
+function clamp(v,min,max){return Math.max(min,Math.min(max,v))}
+function port(n,d,other,index){const cx=n.x+n.w/2,cy=n.y+n.h/2,ox=other.x+other.w/2,oy=other.y+other.h/2;const delta=((index%5)-2)*8;if(d.x)return {x:d.x>0?n.x+n.w:n.x,y:clamp(cy+(oy-cy)*.10+delta,n.y+27,n.y+n.h-18)};return{x:clamp(cx+(ox-cx)*.10+delta,n.x+24,n.x+n.w-24),y:d.y>0?n.y+n.h:n.y}}
+const len=(a,b)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y);
+function hit(a,b,n,pad=12){const l=n.x-pad,r=n.x+n.w+pad,t=n.y-pad,bot=n.y+n.h+pad;if(a.x===b.x)return a.x>l&&a.x<r&&Math.max(a.y,b.y)>t&&Math.min(a.y,b.y)<bot;if(a.y===b.y)return a.y>t&&a.y<bot&&Math.max(a.x,b.x)>l&&Math.min(a.x,b.x)<r;return false}
+function clean(p){return p.filter((n,i)=>i===0||n.x!==p[i-1].x||n.y!==p[i-1].y)}
+function route(a,b,index,fast=false){
+ let best=null,score=Infinity,others=Object.values(nodes).filter(n=>n.id!==a.id&&n.id!==b.id);
+ const xL=Math.min(a.x,b.x)-44,xR=Math.max(a.x+a.w,b.x+b.w)+44,yT=Math.min(a.y,b.y)-44,yB=Math.max(a.y+a.h,b.y+b.h)+44;
+ for(const da of dirs)for(const db of dirs){const pa=port(a,da,b,index),pb=port(b,db,a,index),s={x:pa.x+da.x*36,y:pa.y+da.y*36},e={x:pb.x+db.x*36,y:pb.y+db.y*36};
+ const midsX=[(s.x+e.x)/2,xL,xR],midsY=[(s.y+e.y)/2,yT,yB];
+ if(!fast)for(const c of others){midsX.push(c.x-24,c.x+c.w+24);midsY.push(c.y-24,c.y+c.h+24)}
+ const options=[[s,{x:s.x,y:e.y},e],[s,{x:e.x,y:s.y},e],...midsX.map(x=>[s,{x,y:s.y},{x,y:e.y},e]),...midsY.map(y=>[s,{x:s.x,y},{x:e.x,y},e])];
+ for(let inner of options){inner=clean(inner);let p=[pa,...inner,pb];let cost=0,blocked=false;for(let i=1;i<p.length;i++){cost+=len(p[i-1],p[i])+9;if(i>1&&i<p.length-1&&(hit(p[i-1],p[i],a,0)||hit(p[i-1],p[i],b,0))){blocked=true;break}for(const n of others)if(hit(p[i-1],p[i],n)){cost+=10000}}
+ if(!blocked&&cost<score){score=cost;best={p,pa,pb,da,db}}}
+ }
+ if(!best){let da=dirs[0],db=dirs[1],pa=port(a,da,b,index),pb=port(b,db,a,index);best={p:[pa,{x:(pa.x+pb.x)/2,y:pa.y},{x:(pa.x+pb.x)/2,y:pb.y},pb],pa,pb,da,db}}return best
+}
+function endpoint(g,p,d,card,active){const perp={x:-d.y,y:d.x},v=(s,t)=>({x:p.x+d.x*s+perp.x*t,y:p.y+d.y*s+perp.y*t}),mark=active?"edge-mark active-edge":"edge-mark",circle=active?"edge-circle active-circle":"edge-circle";const segment=(a,b)=>g.append(svgEl("path",{d:"M"+a.x+" "+a.y+" L"+b.x+" "+b.y,class:mark}));if(card==="0..N"){let base=v(17,0);segment(base,v(2,-8));segment(base,v(2,8));const c=v(28,0);g.append(svgEl("circle",{cx:c.x,cy:c.y,r:4.7,class:circle}))}else{segment(v(8,-7),v(8,7));if(card==="1")segment(v(20,-7),v(20,7));else{let c=v(23,0);g.append(svgEl("circle",{cx:c.x,cy:c.y,r:4.7,class:circle}))}}}
+const routeCache=new Map();
+function renderLinks(recompute=true,movedId=null){links.replaceChildren();const order=edges.map((e,i)=>({e,i})).sort((a,b)=>Number(a.e.includes(selected))-Number(b.e.includes(selected)));for(const {e,i} of order){const [from,to,ca,cb]=e,a=nodes[from],b=nodes[to],active=from===selected||to===selected;if(!a||!b)continue;const affected=movedId&&(from===movedId||to===movedId);const r=(recompute||affected||!routeCache.has(i))?route(a,b,i,Boolean(movedId)):routeCache.get(i);routeCache.set(i,r);const g=svgEl("g",{class:focused&&!active?"dimmed":""});g.append(svgEl("title",{},from+" ("+ca+") — "+to+" ("+cb+")"));g.append(svgEl("path",{d:r.p.map((p,j)=>(j?"L":"M")+p.x+" "+p.y).join(" "),class:"edge"+(active?" active-edge":"")}));endpoint(g,r.pa,r.da,ca,active);endpoint(g,r.pb,r.db,cb,active);links.append(g)}}
+function applySelection(){const neighbors=new Set([selected]);for(const e of edges)if(e[0]===selected||e[1]===selected){neighbors.add(e[0]);neighbors.add(e[1])}for(const [id,g] of Object.entries(elements)){g.setAttribute("class","table-node"+(id===selected?" selected":"")+(focused&&!neighbors.has(id)?" dimmed":""))}}
+function draw(){positionNodes();renderLinks();applySelection()}
+function move(id,x,y,fast=false){const n=nodes[id];n.x=x;n.y=y;positions[mode][id]={x,y};if(fast){positionNodes();renderLinks(false,id);applySelection()}else draw()}
+function inspector(){const t=definitions[selected],root=document.getElementById("inspector");root.replaceChildren();root.append(htmlEl("h2",t.label),htmlEl("span",t.kind==="core"?"Core table":"Bridge table","tag "+(t.kind==="bridge"?"bridge":"")));root.append(htmlEl("h3","Grain"),htmlEl("p",t.grain),htmlEl("h3","Business purpose"),htmlEl("p",t.why));if(t.notes)root.append(htmlEl("p",t.notes,"note"));root.append(htmlEl("h3","Attributes ("+t.fields.length+")"));for(const f of t.fields){const row=htmlEl("div",undefined,"column");const name=htmlEl("div",undefined,"key");if(f[1])name.append(htmlEl("span",f[1],"tag "+(f[1].includes("FK")?"fk":"")));name.append(document.createTextNode(f[0]));row.append(name,htmlEl("div",f[2]+" · "+f[3],"sub"),htmlEl("div",f[4],"source"));root.append(row)}root.append(htmlEl("h3","Reference SQL DDL"),htmlEl("pre",t.ddl,"ddl-code"));root.append(htmlEl("h3","Relationships"));for(const [a,b,ca,cb] of edges)if(a===selected||b===selected)root.append(htmlEl("div",a+" ("+ca+") — "+b+" ("+cb+")","rel-item"))}
+function choose(id){if(!definitions[id])return;selected=id;select.value=id;applySelection();renderLinks(false);inspector()}
+function dictionary(){const root=document.getElementById("dictionary-body");root.replaceChildren();for(const t of model.tables){root.append(htmlEl("h3",t.label),htmlEl("p",t.grain+" — "+t.why));let table=htmlEl("table",undefined,"dict-table"),head=htmlEl("thead"),tr=htmlEl("tr");for(const c of ["Attribute","Key","PostgreSQL SQL type","Requiredness","Source / derivation"])tr.append(htmlEl("th",c));head.append(tr);table.append(head);let body=htmlEl("tbody");for(const f of t.fields){let row=htmlEl("tr");for(const val of f)row.append(htmlEl("td",val||"—"));body.append(row)}table.append(body);root.append(table);if(t.notes)root.append(htmlEl("p",t.notes,"note"))}}
+function fit(){const list=Object.values(nodes),x=Math.min(...list.map(n=>n.x))-70,y=Math.min(...list.map(n=>n.y))-60,w=Math.max(...list.map(n=>n.x+n.w))-x+70,h=Math.max(...list.map(n=>n.y+n.h))-y+60;fitView={x,y,w,h};view={...fitView};applyView()}
+function applyView(){svg.setAttribute("viewBox",[view.x,view.y,view.w,view.h].join(" "));document.getElementById("zoom").textContent=Math.round(100*fitView.w/view.w)+"%"}
+function point(e){let p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(svg.getScreenCTM().inverse())}
+function zoomBy(factor,anchor){const next=clamp(view.w*factor,fitView.w*.09,fitView.w*4),f=next/view.w,p=anchor||{x:view.x+view.w/2,y:view.y+view.h/2};view={x:p.x+(view.x-p.x)*f,y:p.y+(view.y-p.y)*f,w:view.w*f,h:view.h*f};applyView()}
+let drag=null,scheduled=0,pending=null;
+svg.addEventListener("pointerdown",e=>{if(e.button!==0&&e.button!==1)return;e.preventDefault();const target=e.target.closest("[data-id]"),p=point(e);if(target){const id=target.dataset.id,n=nodes[id];choose(id);drag={type:"node",id,dx:p.x-n.x,dy:p.y-n.y,pointer:e.pointerId};target.focus({preventScroll:true})}else{drag={type:"pan",x:e.clientX,y:e.clientY,view:{...view},scale:svg.getScreenCTM().a,pointer:e.pointerId};svg.classList.add("panning")}svg.setPointerCapture(e.pointerId)});
+function applyPending(){scheduled=0;if(!pending)return;const p=pending;pending=null;move(p.id,p.x,p.y,true)}
+svg.addEventListener("pointermove",e=>{if(!drag||drag.pointer!==e.pointerId)return;if(drag.type==="node"){const p=point(e);pending={id:drag.id,x:p.x-drag.dx,y:p.y-drag.dy};if(!scheduled)scheduled=requestAnimationFrame(applyPending)}else{view.x=drag.view.x-(e.clientX-drag.x)/drag.scale;view.y=drag.view.y-(e.clientY-drag.y)/drag.scale;applyView()}});
+function stopDrag(e){if(!drag||drag.pointer!==e.pointerId)return;const changed=drag.type==="node";if(scheduled){cancelAnimationFrame(scheduled);applyPending()}drag=null;svg.classList.remove("panning");if(svg.hasPointerCapture(e.pointerId))svg.releasePointerCapture(e.pointerId);if(changed){draw();persist()}}
+svg.addEventListener("pointerup",stopDrag);svg.addEventListener("pointercancel",stopDrag);svg.addEventListener("lostpointercapture",stopDrag);svg.addEventListener("wheel",e=>{e.preventDefault();zoomBy(Math.exp(clamp(e.deltaY,-150,150)*.002),point(e))},{passive:false});
+document.getElementById("minus").onclick=()=>zoomBy(1.25);document.getElementById("plus").onclick=()=>zoomBy(.8);document.getElementById("fit").onclick=fit;
+document.getElementById("reset").onclick=()=>{positions[mode]=layoutDefaults(mode);buildNodes();fit();persist();status.textContent="Original layout restored"};
+modeSelect.onchange=()=>{mode=modeSelect.value;buildNodes();fit();persist()};
+document.getElementById("focus").onclick=()=>{focused=!focused;document.getElementById("focus").setAttribute("aria-pressed",focused);document.getElementById("focus").textContent=focused?"Show all relationships":"Focus selected table";applySelection();renderLinks(false)};
+select.onchange=()=>choose(select.value);
+function download(txt,name,mime){const url=URL.createObjectURL(new Blob([txt],{type:mime}));const a=document.createElement("a");a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1200)}
+document.getElementById("svg-export").onclick=()=>{const copy=svg.cloneNode(true),list=Object.values(nodes),x=Math.min(...list.map(n=>n.x))-60,y=Math.min(...list.map(n=>n.y))-60,w=Math.max(...list.map(n=>n.x+n.w))-x+60,h=Math.max(...list.map(n=>n.y+n.h))-y+60;copy.setAttribute("viewBox",[x,y,w,h].join(" "));copy.setAttribute("width",w);copy.setAttribute("height",h);copy.querySelector("#background").setAttribute("fill","#fff");copy.querySelectorAll(".dimmed").forEach(n=>n.classList.remove("dimmed"));download(new XMLSerializer().serializeToString(copy),"African_Solar_Tender_PostgreSQL_Physical_Model.svg","image/svg+xml");status.textContent="SVG exported"};
+document.getElementById("html-export").onclick=()=>{const copy=document.documentElement.cloneNode(true);copy.querySelector("#embedded-layout").textContent=JSON.stringify(state());for(const id of ["links","tables","inspector","dictionary-body","select-table"])copy.querySelector("#"+id).replaceChildren();copy.querySelector("#focus").setAttribute("aria-pressed","false");copy.querySelector("#focus").textContent="Focus selected table";copy.querySelector("#status").textContent="Layout ready";download("<!doctype html>\n"+copy.outerHTML,"African_Solar_Tender_PostgreSQL_Custom_Layout.html","text/html");status.textContent="Customized HTML exported"};
+for(const t of model.tables){const option=htmlEl("option",t.label);option.value=t.id;select.append(option)}select.value=selected;buildNodes();inspector();dictionary();fit();
+</script></body></html>
